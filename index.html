@@ -110,7 +110,12 @@ body.ai-open main{max-width:none}
 .spc .nm .nmt{font-size:14px}
 .spline{display:none}
 /* 특별예배: 파란색. 주일 특별예배는 그 줄 전체, 주중 행사는 날짜 아래 글자만 */
-.srow{grid-template-columns:176px repeat(3,minmax(0,1fr)) minmax(0,1.15fr)}
+.srow{grid-template-columns:150px repeat(3,minmax(0,1fr))}
+.wkcell{grid-column:2/-1;display:grid;grid-template-columns:minmax(0,1fr)}
+.wkcell.multi{grid-template-columns:repeat(auto-fit,minmax(0,1fr))}
+.wkcell>.cell:first-child{border-left:1px solid var(--line2)}
+.wkcell .slot{font-size:10.5px;color:var(--sp);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.srow.wkrow .wkcell .cell{background:color-mix(in srgb,var(--sp) 6%,transparent)}
 .srow:not(.head){min-height:78px}
 .dcell{min-width:0;overflow:hidden}
 .dcell b .wd{font-size:11px;font-weight:600;margin-left:1px;color:inherit;opacity:.75}
@@ -134,7 +139,6 @@ body.ai-open main{max-width:none}
   .dcell b .wd{font-size:10.5px}
   .ev{font-size:10.5px}
   .srow{grid-template-columns:116px repeat(3,minmax(0,1fr))}
-  .srow .spc,.srow.head .hsp{display:none}
   .dcell{padding:10px 6px}
   .dcell b{font-size:15px}
   .dcell small{font-size:10.5px}
@@ -713,10 +717,12 @@ function parseWorkbook(wb){
     if(col('패스기록')>=0)p.passes=parsePasses(r[col('패스기록')]);
     if(col('연락처')>=0&&clean(r[col('연락처')]))p.phone=fmtPhone(r[col('연락처')]);
   }
-  // 역대 이력 보충
+  // 역대 이력 보충 (주일 명단에 없는 장로·안수집사의 부 기록도 여기서)
+  const allParts={};
   const r2=rowsOf(wb,'역대전체_기도이력');
   if(r2){const h2=headerIdx(r2),H2=r2[h2].map(clean),y2=H2.map((h,i)=>[i,h]).filter(([,h])=>/^\d{4}$/.test(h)).map(([i,h])=>[i,+h]);
-    for(const r of r2.slice(h2+1)){const p=out.people[keyOf(clean(r[0]))];if(p)histCells(r,y2,p,null)}}
+    for(const r of r2.slice(h2+1)){const n=clean(r[0]);if(!n)continue;const p=out.people[keyOf(n)];if(p)histCells(r,y2,p,null);
+      else{const tmp={h:[]};histCells(r,y2,tmp,null);if(tmp.h.length)allParts[n]=Object.fromEntries(tmp.h)}}}
   // 목장·비고
   const r3=rowsOf(wb,'통합명단');
   if(r3){const h3=headerIdx(r3),H3=r3[h3].map(clean),ni=H3.indexOf('이름'),mi=H3.indexOf('목장'),bi=H3.indexOf('직분/비고');
@@ -729,7 +735,7 @@ function parseWorkbook(wb){
   const r4=rowsOf(wb,'특별예배_특새기록');
   if(r4){const h4=headerIdx(r4),H4=r4[h4].map(clean),c4=n=>H4.indexOf(n);const dcols=H4.map((h,i)=>[i,h]).filter(([,h])=>/^\d+차$/.test(h)).map(([i])=>i);o=0;
     for(const r of r4.slice(h4+1)){const n=clean(r[c4('이름')]);if(!n)continue;const k=keyOf(n);
-      const h=[];for(const i of dcols){const d=cellDate(r[i]);if(d&&!h.some(x=>x[0]===d))h.push([d,(elderParts[n]||{})[d]||null])}
+      const h=[];for(const i of dcols){const d=cellDate(r[i]);if(d&&!h.some(x=>x[0]===d))h.push([d,(parse(d).getDay()===0&&((elderParts[n]||{})[d]||(allParts[n]||{})[d]||(out.people[k]?Object.fromEntries(out.people[k].h)[d]:null)))||null])}
       out.sp[k]={id:k,n,rank:clean(r[c4('직분')]),att:clean(r[c4('참석예배')]),guide:clean(r[c4('안내')]),h,memo:c4('앱메모')>=0?clean(r[c4('앱메모')]):'',phone:c4('연락처')>=0?fmtPhone(r[c4('연락처')]):'',exclude:false,o:o++,u:t}}}
   // 섭외기록 (이 앱이 만든 엑셀)
   const r5=rowsOf(wb,'섭외기록');
@@ -1482,7 +1488,7 @@ S.showCaution=false;S.q='';
 function sundays(){const out=[];let d=nextSunday(S.start);for(let i=0;i<WEEKS;i++){out.push(d);d=addDays(d,7)}return out}
 function cellInfo(date,part){
   const xl=SUN.filter(p=>p.h.some(([d,pt])=>d===date&&pt===part)).map(p=>({name:p.n,kind:'xl'}));
-  const el2=SP.filter(p=>p.h.some(([d,pt])=>d===date&&pt===part)).map(p=>({name:p.n,kind:'elder'}));
+  const xn=new Set(xl.map(x=>x.name));const el2=SP.filter(p=>!xn.has(p.n)&&p.h.some(([d,pt])=>d===date&&pt===part)).map(p=>({name:p.n,kind:'elder'}));
   const as=[...S.assigns.values()].filter(a=>a.date===date&&(a.kind==='sun'?+a.part===part:+a.pt===part)).sort((a,b)=>(a.status==='고사')-(b.status==='고사'));
   const names=new Set([...xl,...el2].map(x=>x.name));
   const items=[...xl,...el2,...as.filter(a=>!(names.has(a.name)&&a.status==='확정')).map(a=>({name:a.name,kind:'as',a}))];
@@ -1497,7 +1503,7 @@ function weekSp(date){ // 그 주(월~일) 특별예배
 }
 function chip(it,date,part){
   const a=it.a;const st=it.kind==='xl'?'xl':it.kind==='elder'?'elder':a.status==='확정'?'ok':a.status==='고사'?'no':'wait';
-  const label={xl:'',elder:'특별',ok:'확정',wait:'연락중',no:'고사'}[st];
+  const label=it.nopart?'부 미기재':{xl:'',elder:'특별',ok:'확정',wait:'연락중',no:'고사'}[st];
   return el('button',{class:'nm '+st,title:it.name+(label?' · '+label:''),onclick:e=>{e.stopPropagation();openPanel(it.kind==='as'?{type:'cell',date,part,focus:a.id}:{type:'person',name:it.name})}},
     el('span',{class:'nmt'},it.name),label?el('small',null,label):null);
 }
@@ -1508,29 +1514,48 @@ function renderGrid(){
   const first=days[0],last=days[days.length-1];
   document.getElementById('rangeLbl').textContent=`${dotD(first)} – ${last.slice(0,4)!==first.slice(0,4)?dotD(last):`${+last.slice(5,7)}.${+last.slice(8)}`}`;
   let ok=0,wait=0,none=0;
-  const box=el('div',{class:'sched'},el('div',{class:'srow head'},el('div',null,'주일'),el('div',null,'1부'),el('div',null,'2부'),el('div',null,'3부'),el('div',{class:'hsp'},'특별예배')));
+  const box=el('div',{class:'sched'},el('div',{class:'srow head'},el('div',null,'날짜'),el('div',null,'1부'),el('div',null,'2부'),el('div',null,'3부')));
   const thisSun=nextSunday(todayIso);let prevY='';
-  for(const d of days){
+  /* 주일 줄 + 주일 아닌 특별예배는 날마다 한 줄씩 (여러 날 행사도 하루씩) → 날짜순 */
+  const endD=addDays(last,6);const dayRows=new Map();
+  const addDay=(d,x)=>{if(d<first||d>endD||parse(d).getDay()===0)return;if(!dayRows.has(d))dayRows.set(d,[]);if(x&&!dayRows.get(d).includes(x))dayRows.get(d).push(x)};
+  for(const x of evList()){if(x.e<first||x.d>endD)continue;for(let d=x.d;d<=x.e;d=addDays(d,1))addDay(d,x)}
+  for(const p of SP)for(const [d,pt] of p.h)if(!pt)addDay(d);
+  for(const a of S.assigns.values())if(a.kind==='sp'&&!a.pt)addDay(a.date);
+  const all=[...days.map(d=>({d,sun:true})),...[...dayRows.keys()].map(d=>({d,sun:false}))].sort((x,y)=>x.d<y.d?-1:x.d>y.d?1:0);
+  for(const {d,sun} of all){
     const yr=d.slice(0,4);if(prevY&&yr!==prevY)box.append(el('div',{class:'yrow'},yr+'년'));prevY=yr;
-    const past=d<todayIso;const evs=weekEv(d),se=sunEv(d);const spD=(evs.find(x=>!isSunEv(x))||{}).d||d;
-    const row=el('div',{class:'srow'+(past?' past':'')+(d===thisSun?' now':'')+(se?' evsun':'')+(evs.length?' hasev':'')});
-    const evShort=x=>x===se?x.n:(x.d===x.e?`${mdOf(x.d)}(${wdOf(x.d)}) `:`${mdOf(x.d<d?d:x.d)}(${wdOf(x.d<d?d:x.d)})~ `)+x.n;
-    const evNode=()=>evs.slice(0,2).map(x=>el('span',{class:'ev'+(x===se?' s':'')},evShort(x))).concat(evs.length>2?[el('span',{class:'ev'},'외 '+(evs.length-2)+'개')]:[]);
-    row.append(el('button',{class:'dcell',type:'button',title:evs.length?evs.map(evLabel).join('\n'):'이 주 특별예배',onclick:()=>openPanel({type:'sp',date:spD})},el('b',null,mdOf(d),el('span',{class:'wd'},'(주일)')),el('small',null,d===thisSun?'이번 주':past?'지난':''),evs.length?el('span',{class:'evs'},...evNode()):null));
+    const past=d<todayIso;
+    const se=sun?sunEv(d):null;const together=se&&/다함께/.test(se.n);
+    if(!sun||together){ /* 주중 특별예배·다함께예배 줄: 날짜 + 예배마다 한 칸 (예전 기록: 하루에 예배 하나당 대표기도 한 분) */
+      const evs=sun?[se]:dayRows.get(d);const nm=evs.map(x=>x.n).join(' · ')||'특별예배';
+      const row=el('div',{class:'srow wkrow evsun'+(past?' past':'')+(d===thisSun?' now':'')});
+      row.append(el('button',{class:'dcell',type:'button',title:nm,onclick:()=>openPanel({type:'sp',date:d})},el('b',null,mdOf(d),el('span',{class:'wd'},`(${wdOf(d)})`)),d===thisSun?el('small',null,'이번 주'):null,el('span',{class:'evs'},...(evs.length?evs:[{n:'특별예배'}]).map(x=>el('span',{class:'ev s'},x.n)))));
+      const items=[...SP.filter(p=>p.h.some(([x,pt])=>x===d&&(together||!pt))).map(p=>({d,name:p.n,kind:'xl'})),...[...S.assigns.values()].filter(a=>a.kind==='sp'&&!a.pt&&a.date===d).map(a=>({d,name:a.name,kind:'as',a}))];
+      const slots=(evs.length?evs:[{n:'특별예배'}]).map(x=>({x,items:[]}));
+      for(const it of items){const s=it.a&&slots.find(z=>z.x.n===it.a.part)||slots.find(z=>!z.items.length)||slots[slots.length-1];s.items.push(it)}
+      const wrap=el('div',{class:'wkcell'+(slots.length>1?' multi':'')});
+      for(const s of slots){const nm1=s.x.n;
+        const td=el('div',{class:'cell',tabindex:0,role:'button','aria-label':`${d} ${nm1} ${s.items.map(i=>i.name).join(',')||'비어 있음'}`,onclick:()=>openPanel({type:'sp',date:d,ev:nm1}),onkeydown:e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openPanel({type:'sp',date:d,ev:nm1})}}});
+        if(slots.length>1)td.append(el('small',{class:'slot'},nm1));
+        if(s.items.length)s.items.forEach(it=>{const c=chip(it,d,null);c.onclick=e=>{e.stopPropagation();it.kind==='as'?openPanel({type:'sp',date:d,ev:nm1}):openPanel({type:'person',name:it.name})};td.append(c)});
+        else td.append(el('span',{class:'empty'},past?'—':'+'));
+        wrap.append(td)}
+      row.append(wrap);box.append(row);continue;
+    }
+    const row=el('div',{class:'srow'+(past?' past':'')+(d===thisSun?' now':'')+(se?' evsun':'')});
+    row.append(el('button',{class:'dcell',type:'button',title:se?se.n:'이 날 특별예배',onclick:()=>openPanel({type:'sp',date:d})},el('b',null,mdOf(d),el('span',{class:'wd'},'(주일)')),el('small',null,d===thisSun?'이번 주':past?'지난':''),se?el('span',{class:'evs'},el('span',{class:'ev s'},se.n)):null));
+    /* 부가 적히지 않은 장로·안수집사 기록은 빈 칸에 차례로 (부 미기재 표시) */
+    const loose=SP.filter(p=>p.h.some(([x,pt])=>x===d&&!pt)).map(p=>p.n);
     for(const part of [1,2,3]){
-      const c=cellInfo(d,part);if(!past){if(c.state==='ok')ok++;else if(c.state==='wait')wait++;else none++}
+      const c=cellInfo(d,part);if(!c.items.length&&loose.length){c.items.push({name:loose.shift(),kind:'elder',nopart:true});c.state='ok'}
+      if(!past){if(c.state==='ok')ok++;else if(c.state==='wait')wait++;else none++}
       const td=el('div',{class:'cell s-'+c.state,tabindex:0,role:'button','aria-label':`${d} ${part}부 ${c.items.map(i=>i.name).join(',')||'비어 있음'}`,
         onclick:()=>openPanel({type:'cell',date:d,part}),onkeydown:e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openPanel({type:'cell',date:d,part})}}});
       if(c.items.length)c.items.forEach(it=>td.append(chip(it,d,part)));
       else td.append(el('span',{class:'empty'},past?'—':'+'));
       row.append(td);
     }
-    const sp=weekSp(d);
-    const spc=el('div',{class:'cell spc',tabindex:0,role:'button','aria-label':'특별예배',onclick:()=>openPanel({type:'sp',date:d}),onkeydown:e=>{if(e.key==='Enter'){openPanel({type:'sp',date:d})}}});
-    if(sp.length)sp.forEach(it=>{const c=chip(it,d,null);c.prepend(el('small',{class:'sd'},it.d.slice(5).replace('-','/')));if(it.kind==='as')c.onclick=e=>{e.stopPropagation();openPanel({type:'sp',date:it.d})};spc.append(c)});
-    else spc.append(el('span',{class:'empty'},past?'':'+'));
-    row.append(spc);
-    if(sp.length)row.append(el('button',{class:'spline',type:'button',onclick:()=>openPanel({type:'sp',date:sp[0].d})},'특별',...sp.map(it=>el('span',null,it.d.slice(5).replace('-','/')+' ',el('b',null,it.name)))));
     box.append(row);
   }
   document.getElementById('sumLbl').replaceChildren(el('span',{class:'ok'},el('i'),'세워짐 '+ok),el('span',{class:'wait'},el('i'),'연락중 '+wait),el('span',null,el('i'),'미정 '+none));
@@ -1670,7 +1695,7 @@ function renderElderCands(P,ev,c,taken,body){
 function renderSpPanel(P){
   const date=P.date;const dd=parse(date);
   const dateIn=el('input',{type:'date',id:'spDate',value:date,onchange:e=>{if(e.target.value){S.panel={...P,date:e.target.value};renderPanel()}}});
-  const dayEv=evList().filter(x=>x.d<=date&&x.e>=date&&!isSunEv(x));if(!S.ev&&dayEv.length)S.ev=dayEv[0].n;
+  const dayEv=evList().filter(x=>x.d<=date&&x.e>=date&&(!isSunEv(x)||/다함께/.test(x.n)));if(!S.ev&&P.ev)S.ev=P.ev;if(!S.ev&&dayEv.length)S.ev=dayEv[0].n;
   const evIn=el('input',{id:'spEv',placeholder:'예배명 (예: 성탄예배, 특새 1일차)',value:S.ev||'',oninput:e=>{S.ev=e.target.value}});
   const wk=weekEv(addDays(date,-parse(date).getDay())).filter(x=>!isSunEv(x));
   const as=[...S.assigns.values()].filter(a=>a.kind==='sp'&&!a.pt&&a.date===date);
