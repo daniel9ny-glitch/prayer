@@ -86,20 +86,20 @@ body.ai-open main{max-width:none}
 .sched{border:1px solid var(--line2);border-radius:12px;overflow:hidden}
 .srow{display:grid;grid-template-columns:92px repeat(3,minmax(0,1fr)) minmax(0,1.15fr);border-top:1px solid var(--line2)}
 .srow.head{border-top:0;background:var(--sunk);font-size:12px;font-weight:700;color:var(--fg2);letter-spacing:.04em}
-.srow.head>div{padding:9px 12px}
+.srow.head>div{padding:9px 12px;text-align:center}
 .yrow{padding:6px 14px;font-size:11.5px;font-weight:700;letter-spacing:.08em;color:var(--fg2);background:var(--sunk);border-top:1px solid var(--line2)}
-.dcell{padding:9px 12px;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:0;text-align:left;white-space:nowrap;font-variant-numeric:tabular-nums;border-left:3px solid transparent}
+.dcell{padding:9px 12px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:0;text-align:center;white-space:nowrap;font-variant-numeric:tabular-nums;border-left:3px solid transparent}
 .dcell b{font-size:15.5px}
 .dcell small{font-size:11px;color:var(--fg2);line-height:1.3}
 .dcell small:empty{display:none}
 .srow.now .dcell{border-left-color:var(--accent)}
 .srow.now .dcell small{color:var(--accent);font-weight:700}
 .srow.past{background:color-mix(in srgb,var(--fg) 2.5%,transparent)}
-.cell{padding:9px 12px;min-height:50px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:1px;cursor:pointer;text-align:left;border-left:1px solid var(--line2);min-width:0}
+.cell{padding:9px 12px;min-height:50px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;cursor:pointer;text-align:center;border-left:1px solid var(--line2);min-width:0}
 .cell:hover{background:var(--hover)}
 .cell .empty{color:var(--fg2);opacity:.55;font-size:18px;line-height:1}
 .srow.past .cell .empty{font-size:13px}
-.nm{display:flex;align-items:center;gap:5px;max-width:100%;min-width:0;padding:1px 0;text-align:left}
+.nm{display:flex;align-items:center;justify-content:center;gap:5px;max-width:100%;min-width:0;padding:1px 0;text-align:center}
 .nm .nmt{font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .nm small{font-size:11px;color:var(--fg2);white-space:nowrap}
 .nm.ok small{color:var(--accent)}
@@ -112,12 +112,12 @@ body.ai-open main{max-width:none}
 @media (max-width:759px){
   .srow{grid-template-columns:62px repeat(3,minmax(0,1fr))}
   .srow .spc,.srow.head .hsp{display:none}
-  .dcell{padding:10px 6px 10px 10px}
+  .dcell{padding:10px 6px}
   .dcell b{font-size:15px}
   .dcell small{font-size:10.5px}
   .srow.head>div{padding:8px 10px}
   .cell{padding:8px 10px}
-  .nm{flex-direction:column;align-items:flex-start;gap:0}
+  .nm{flex-direction:column;align-items:center;gap:0}
   .nm .nmt{font-size:14.5px}
   .spline{display:flex;grid-column:1/-1;gap:8px;align-items:center;padding:7px 12px 8px 13px;border-top:1px dashed var(--line2);font-size:12.5px;text-align:left;color:var(--fg2);flex-wrap:wrap}
   .spline b{color:var(--fg);font-weight:600}
@@ -1393,7 +1393,7 @@ function renderGrid(){
   const box=el('div',{class:'sched'},el('div',{class:'srow head'},el('div',null,'주일'),el('div',null,'1부'),el('div',null,'2부'),el('div',null,'3부'),el('div',{class:'hsp'},'특별예배')));
   const thisSun=nextSunday(todayIso);let prevY='';
   for(const d of days){
-    const yr=d.slice(0,4);if(yr!==prevY){box.append(el('div',{class:'yrow'},yr+'년'));prevY=yr}
+    const yr=d.slice(0,4);if(prevY&&yr!==prevY)box.append(el('div',{class:'yrow'},yr+'년'));prevY=yr;
     const past=d<todayIso;const row=el('div',{class:'srow'+(past?' past':'')+(d===thisSun?' now':'')});
     row.append(el('button',{class:'dcell',type:'button',title:'이 주 특별예배',onclick:()=>openPanel({type:'sp',date:d})},el('b',null,`${+d.slice(5,7)}/${+d.slice(8)}`),el('small',null,d===thisSun?'이번 주':past?'지난':'')));
     for(const part of [1,2,3]){
