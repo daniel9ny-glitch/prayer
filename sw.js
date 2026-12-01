@@ -1,6 +1,6 @@
 /* 대표기도 섭외함 서비스 워커: 앱 파일은 네트워크 우선, 끊기면 저장해 둔 것으로 */
-const CACHE='pr-v1';
-const SHELL=['./','./index.html','./manifest.webmanifest','./xlsx.full.min.js','./icon-192.png','./icon-512.png','./apple-touch-icon.png'];
+const CACHE='pr-v2';
+const SHELL=['./','./index.html','./manifest.webmanifest','./xlsx.full.min.js','./exceljs.min.js','./icon-192.png','./icon-512.png','./apple-touch-icon.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{

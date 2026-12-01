@@ -128,6 +128,15 @@ tr:not(.past) .cell.s-none .empty{color:var(--accent);font-weight:500}
 .pname:hover{text-decoration-color:var(--accent)}
 .ptools{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .ptools input:not([type]),.ptools input[type=date]{flex:1 1 140px}
+.drawer.wide{width:min(1080px,100%)}
+.tracks{display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
+@media (min-width:1000px){.drawer.wide .tracks{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.tjump{display:flex;gap:6px;align-items:center}
+@media (min-width:1000px){.drawer.wide .tjump{display:none}}
+.track{scroll-margin-top:8px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.track-h{border-left:3px solid var(--accent);padding:2px 0 2px 10px}
+.track-b .track-h{border-left-color:var(--muted)}
+.tcount{font-variant-numeric:tabular-nums;color:var(--muted);font-size:.88rem}
 .clist{display:flex;flex-direction:column;border-top:1px solid var(--line)}
 .crow{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:10px;padding:10px 2px;border-bottom:1px solid var(--line);align-items:start}
 .rank{font-variant-numeric:tabular-nums;color:var(--muted);font-size:.8rem;padding-top:3px;text-align:right}
@@ -165,6 +174,8 @@ dialog::backdrop{background:rgba(10,6,20,.4)}
 .grp .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .sortb{border:0;background:none;padding:0;font:inherit;color:inherit;cursor:pointer;white-space:nowrap}
 .sortb .arr{opacity:.45;font-size:.85em}.sortb.on{color:var(--accent);font-weight:700}.sortb.on .arr{opacity:1}
+.olist{display:flex;flex-direction:column;gap:6px;max-height:260px;overflow:auto}
+.ofile{display:flex;justify-content:space-between;gap:10px;text-align:left;white-space:normal}
 .klink{display:inline-flex;align-items:center;gap:4px;text-decoration:none}
 /* AI 패널: 넓은 화면은 옆 창, 세로 화면은 아래 창 */
 .aipanel{position:fixed;z-index:15;background:var(--surface);border:1px solid var(--line);display:flex;flex-direction:column;overflow:hidden;box-shadow:0 0 24px rgba(20,10,40,.12)}
@@ -256,6 +267,14 @@ dialog::backdrop{background:rgba(10,6,20,.4)}
       <div class="row"><button class="btn primary" id="gsNow" type="button">구글 로그인하고 시작</button><a class="btn" id="gsXlsx" target="_blank" rel="noopener" hidden>드라이브의 엑셀 열기</a></div>
       <p class="note" style="margin:0">늘메모와 같은 방식입니다. 명단·이력·섭외 기록은 드라이브의 앱 전용 숨김 폴더에 저장되고, 고치면 몇 초 뒤 자동으로 올라갑니다. 기기마다 고친 항목을 하나씩 비교해 합치므로 서로 지워지지 않습니다. 동기화할 때마다 엑셀 파일(대표기도자_종합관리_섭외함.xlsx)도 내 드라이브에 새로 저장됩니다.</p>
       <button class="btn small ghost danger" id="gsOff" type="button" hidden style="align-self:flex-start">연결 해제 (이 기기의 로그인 정보 삭제)</button>
+    </div>
+    <div class="grp">
+      <h4>원본 엑셀 (구글 드라이브)</h4>
+      <div class="note" id="origState"></div>
+      <div class="row"><button class="btn primary" id="origPick" type="button">드라이브에서 원본 엑셀 고르기</button><a class="btn" id="origOpen" target="_blank" rel="noopener" hidden>원본 열기</a></div>
+      <div id="origList" class="olist"></div>
+      <p class="note" style="margin:0">원본 엑셀을 내 드라이브에 올린 뒤 여기서 고르세요. 그 뒤로는 동기화할 때마다 앱에서 고친 내용이 그 파일에 서식은 그대로 둔 채 들어가고, 엑셀에서 직접 고친 내용도 앱으로 읽어 옵니다. 「섭외기록」 시트와 앱메모·제외사유·패스기록 열이 추가됩니다.</p>
+      <button class="btn small ghost danger" id="origOff" type="button" hidden style="align-self:flex-start">원본 연결 끊기</button>
     </div>
     <div class="grp">
       <h4>엑셀</h4>
@@ -463,7 +482,7 @@ function headerIdx(rows){for(let i=0;i<Math.min(rows.length,6);i++)if(rows[i]&&r
 const fmtPasses=ps=>(ps||[]).slice().sort((a,b)=>b.y-a.y).map(x=>x.y+': '+(x.r||'')+(x.d?' ('+x.d+')':'')).join(' | ');
 function parsePasses(v){const out=[];for(const seg of clean(v).split(/\s*\|\s*/)){const m=seg.match(/^(\d{4}):\s*(.*?)(?:\s*\((\d{4}-\d\d-\d\d)\))?$/);if(m)out.push({y:+m[1],r:m[2],d:m[3]||''})}return out}
 function parseWorkbook(wb){
-  const out={people:{},sp:{},assigns:{}};const t=now();
+  const out={people:{},sp:{},assigns:{},appCols:false};const t=now();
   const histCells=(row,years,p,extra)=>{for(const [i,y] of years){const v=row[i];if(v==null||v==='')continue;
     for(const part of String(v).split('\n')){const m=part.trim().match(/^(\d\d)-(\d\d) (\d)부$/);
       if(m){const h=[`${y}-${m[1]}-${m[2]}`,+m[3]];if(!p.h.some(x=>x[0]===h[0]))p.h.push(h)}else if(part.trim()&&extra)extra.push(y+': '+part.trim())}}};
@@ -471,7 +490,7 @@ function parseWorkbook(wb){
   // 주일
   const r1=rowsOf(wb,'주일대표기도_이력');
   if(!r1)throw new Error('"주일대표기도_이력" 시트를 찾지 못했습니다. 대표기도자 종합관리 엑셀이 맞는지 확인해 주세요');
-  const hi=headerIdx(r1),H=r1[hi].map(clean),col=n=>H.indexOf(n);
+  const hi=headerIdx(r1),H=r1[hi].map(clean),col=n=>H.indexOf(n);out.appCols=H.includes('앱메모');
   const years=H.map((h,i)=>[i,h]).filter(([,h])=>/^\d{4}$/.test(h)).map(([i,h])=>[i,+h]);
   let o=0;
   for(const r of r1.slice(hi+1)){const n=clean(r[col('이름')]);if(!n)continue;const k=keyOf(n);
@@ -483,7 +502,7 @@ function parseWorkbook(wb){
     if(col('비고')>=0&&clean(r[col('비고')]))p.bigo=clean(r[col('비고')]);
     if(col('앱메모')>=0&&clean(r[col('앱메모')]))p.memo=clean(r[col('앱메모')]);
     if(col('추천제외')>=0)p.exclude=/^(o|y|예|1|true|제외)$/i.test(clean(r[col('추천제외')]));
-    if(col('제외사유')>=0&&clean(r[col('제외사유')]))p.exReason=clean(r[col('제외사유')]);
+    if(col('제외사유')>=0&&clean(r[col('제외사유')])){p.exReason=clean(r[col('제외사유')]);p.exclude=true}
     if(col('패스기록')>=0)p.passes=parsePasses(r[col('패스기록')]);
   }
   // 역대 이력 보충
@@ -512,13 +531,23 @@ function parseWorkbook(wb){
       out.assigns[id]={id,kind,date:d,part,name:n,status:clean(r[c5('상태')])||'연락중',memo:clean(r[c5('메모')]),u:+new Date(clean(r[c5('수정시각')]))||t}}}
   return out;
 }
+const APPF=['memo','exclude','exReason','exAt','passes'];
+function mergeIncoming(inc,fileTs,srcName){
+  const one=(col,incCol)=>{for(const [k,p] of Object.entries(incCol)){const c=col[k];
+    if(c){const appNewer=(c.u||0)>fileTs;
+      for(const f of APPF){const iv=p[f],cv=c[f];const empty=v=>v==null||v===''||v===false||(Array.isArray(v)&&!v.length);
+        p[f]=appNewer?cv:(inc.appCols?iv:(empty(iv)?cv:iv));}
+      p.h=mergeH(c.h,p.h);p.o=c.o??p.o;
+      const same=JSON.stringify({...c,u:0})===JSON.stringify({...p,u:0});p.u=same?c.u:Math.max(c.u||0,fileTs)}
+    col[k]=p}};
+  one(D.people,inc.people);one(D.sp,inc.sp);
+  D.assigns=mergeCol(D.assigns,inc.assigns,false);
+  D.meta={...D.meta,src:srcName||D.meta.src,imported:new Date().toISOString(),u:now()};
+}
 async function importFile(file){
   try{await loadXLSX();const wb=XLSX.read(await file.arrayBuffer(),{type:'array'});const inc=parseWorkbook(wb);
     const n1=Object.keys(inc.people).length,n2=Object.keys(inc.sp).length;
-    // 엑셀 내용은 기존 메모·추천제외를 덮지 않고, 이력은 합친다
-    for(const [k,p] of Object.entries(inc.people)){const c=D.people[k];if(c){p.memo=p.memo||c.memo||'';p.exclude=p.exclude||c.exclude;p.exReason=p.exReason||c.exReason||'';p.exAt=p.exAt||c.exAt||'';p.passes=(p.passes&&p.passes.length)?p.passes:(c.passes||[]);p.h=mergeH(c.h,p.h)}}
-    for(const [k,p] of Object.entries(inc.sp)){const c=D.sp[k];if(c){p.memo=p.memo||c.memo||'';p.exclude=p.exclude||c.exclude;p.exReason=p.exReason||c.exReason||'';p.exAt=p.exAt||c.exAt||'';p.passes=(p.passes&&p.passes.length)?p.passes:(c.passes||[]);p.h=mergeH(c.h,p.h)}}
-    D={people:{...D.people,...inc.people},sp:{...D.sp,...inc.sp},assigns:mergeCol(D.assigns,inc.assigns,false),meta:{...D.meta,src:file.name,imported:new Date().toISOString(),u:now()},mod:now()};
+    mergeIncoming(inc,file.lastModified||now(),file.name);
     changed();flash(`엑셀을 불러왔습니다: 주일 ${n1}명 · 특별예배 ${n2}명`,'ok');closeSettings();
   }catch(e){flash(e.message||'엑셀을 읽지 못했습니다')}
 }
@@ -553,14 +582,14 @@ async function downloadXlsx(){try{await loadXLSX();XLSX.writeFile(buildWorkbook(
 
 /* ---------- 구글 드라이브 동기화 (늘메모와 같은 방식) ---------- */
 const G_CLIENT_ID='1018031801622-cn7l0cto7jvjbn273ktnnfokg01smj6i.apps.googleusercontent.com';
-const G_SCOPE='https://www.googleapis.com/auth/drive.appdata https://www.googleapis.com/auth/drive.file';
+const G_SCOPE='https://www.googleapis.com/auth/drive.appdata https://www.googleapis.com/auth/drive';
 const GK={tok:'pr-gtoken',hint:'neul-ghint',on:'pr-gsync',time:'pr-gtime',meta:'pr-gmeta'};
 const G_API='https://www.googleapis.com/drive/v3/files',G_UP='https://www.googleapis.com/upload/drive/v3/files',DB_NAME='pr_db.json';
 let gTok=null,gClient=null,gWaiters=[],gBusy=false,gBusyAt=0,gErr='',gTimer=0,gSilent=0;
 let GM=(()=>{try{return JSON.parse(LS.get(GK.meta)||'{}')}catch(e){return {}}})();
 const gmSave=()=>LS.set(GK.meta,JSON.stringify(GM));
 const gOn=()=>LS.get(GK.on)==='1';
-try{const t=JSON.parse(LS.get(GK.tok)||'null');if(t&&t.access_token&&now()<t.expires_at)gTok=t}catch(e){}
+try{const t=JSON.parse(LS.get(GK.tok)||'null');if(t&&t.access_token&&now()<t.expires_at&&t.sc===G_SCOPE)gTok=t}catch(e){}
 const gIn=()=>!!(gTok&&gTok.access_token&&now()<gTok.expires_at);
 function gLoadScript(){return new Promise((res,rej)=>{
   const ok=()=>window.google&&google.accounts&&google.accounts.oauth2;if(ok()){res();return}
@@ -570,7 +599,7 @@ function gWake(tok,err){const w=gWaiters;gWaiters=[];for(const x of w){try{err?x
 function gGetToken(interactive){return new Promise(async(res,rej)=>{
   try{await gLoadScript()}catch(e){rej(e);return}
   if(!gClient)gClient=google.accounts.oauth2.initTokenClient({client_id:G_CLIENT_ID,scope:G_SCOPE,hint:LS.get(GK.hint)||'',
-    callback:r=>{if(r&&r.access_token){gTok={access_token:r.access_token,expires_at:now()+((r.expires_in||3600)*1000)-60000};LS.set(GK.tok,JSON.stringify(gTok));gWake(gTok.access_token,null)}else gWake(null,new Error('로그인 토큰을 받지 못했습니다'))},
+    callback:r=>{if(r&&r.access_token){gTok={access_token:r.access_token,expires_at:now()+((r.expires_in||3600)*1000)-60000,sc:G_SCOPE};LS.set(GK.tok,JSON.stringify(gTok));gWake(gTok.access_token,null)}else gWake(null,new Error('로그인 토큰을 받지 못했습니다'))},
     error_callback:e=>gWake(null,new Error(e&&e.type==='popup_closed'?'로그인 창이 닫혔습니다':'로그인에 실패했습니다'))});
   if(gIn()){res(gTok.access_token);return}
   const me={res,rej};gWaiters.push(me);
@@ -619,12 +648,57 @@ async function syncRun(tok){
       if(sig(D)!==sig(remote)){const ts=Math.max(now(),f.ts+1);await gPutDb(tok,f,D,ts);GM.rts=ts;pushed=true}else GM.rts=f.ts}
   }else if(!f||sig(D)!==GM.lsig){const ts=Math.max(now(),(f?f.ts:0)+1);await gPutDb(tok,f,D,ts);GM.rts=ts;pushed=!!SUN.length}
   GM.lsig=sig(D);
-  if(SUN.length&&(GM.xsig!==sig(D)||!D.meta.xlsxId)){const created=await gPutXlsx(tok);if(created){const f2=await gFindDb(tok);const ts=Math.max(now(),(f2?f2.ts:0)+1);await gPutDb(tok,f2,D,ts);GM.rts=ts;persist()}GM.xsig=sig(D);GM.lsig=sig(D)}
+  if(D.meta.orig&&D.meta.orig.id){await syncOrig(tok)}
+  else if(SUN.length&&(GM.xsig!==sig(D)||!D.meta.xlsxId)){const created=await gPutXlsx(tok);if(created){const f2=await gFindDb(tok);const ts=Math.max(now(),(f2?f2.ts:0)+1);await gPutDb(tok,f2,D,ts);GM.rts=ts;persist()}GM.xsig=sig(D);GM.lsig=sig(D)}
   gmSave();return {pulled,pushed};
+}
+/* ---------- 드라이브의 원본 엑셀과 맞추기 ---------- */
+const XMIME='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+async function origMeta(tok,id){return (await gFetch(tok,G_API+'/'+id+'?fields=id,name,version,modifiedTime,trashed,webViewLink')).json()}
+async function syncOrig(tok,force){
+  const o=D.meta.orig;let m;
+  try{m=await origMeta(tok,o.id)}catch(e){if(e.status===404){gErr='원본 엑셀을 찾을 수 없습니다. 설정에서 다시 골라 주세요';throw new Error(gErr)}throw e}
+  if(m.trashed)throw new Error('원본 엑셀이 휴지통에 있습니다. 설정에서 다시 골라 주세요');
+  GM.origLink=m.webViewLink;GM.origName=m.name;
+  let buf=null;
+  if(force||String(m.version)!==String(GM.origVer)){ // 엑셀에서 직접 고친 내용이 있으면 먼저 읽어 온다
+    buf=await(await gFetch(tok,G_API+'/'+o.id+'?alt=media')).arrayBuffer();
+    await loadXLSX();const inc=parseWorkbook(XLSX.read(buf,{type:'array'}));const before=sig(D);
+    mergeIncoming(inc,Date.parse(m.modifiedTime)||now(),m.name);
+    if(sig(D)!==before){rebuild();persist();render()}
+  }
+  if(force||String(m.version)!==String(GM.origVer)||sig(D)!==GM.osig){
+    if(!buf)buf=await(await gFetch(tok,G_API+'/'+o.id+'?alt=media')).arrayBuffer();
+    const out=await patchOriginal(buf);
+    const r=await gFetch(tok,G_UP+'/'+o.id+'?uploadType=media&fields=id,version',{method:'PATCH',headers:{'Content-Type':XMIME},body:new Blob([out],{type:XMIME})});
+    const j=await r.json();GM.origVer=String(j.version);GM.osig=sig(D);GM.origAt=now();
+  }
+  gmSave();
+}
+async function listXlsx(){
+  const tok=await gGetToken(true);LS.set(GK.on,'1');
+  const q=`(mimeType='${XMIME}' or mimeType='application/vnd.ms-excel') and trashed=false`;
+  const j=await(await gFetch(tok,G_API+'?pageSize=40&orderBy=modifiedTime desc&q='+encodeURIComponent(q)+'&fields='+encodeURIComponent('files(id,name,modifiedTime)'))).json();
+  return j.files||[];
+}
+async function chooseOrig(f){
+  if(gBusy&&now()-gBusyAt<180000)return;gBusy=true;gBusyAt=now();gUi('원본 엑셀을 읽고 맞추는 중…');
+  try{const tok=await gGetToken(true);D.meta={...D.meta,orig:{id:f.id,name:f.name},u:now()};GM.origVer=null;GM.osig=null;
+    await syncRun(tok);await syncOrig(tok,true);LS.set(GK.time,String(now()));gErr='';
+    gUi(`원본 엑셀(${f.name})과 연결했습니다. 앞으로 고친 내용은 이 파일에 저장되고, 엑셀에서 고친 내용도 앱으로 들어옵니다`,'ok');
+  }catch(e){gErr=e.message||'오류';gUi(gFriendly(e.message),'err')}
+  finally{gBusy=false;gUi();renderOrigList([])}
+}
+function unlinkOrig(){const m={...D.meta};delete m.orig;D.meta={...m,u:now()};GM.origVer=null;GM.osig=null;GM.origLink=null;gmSave();changed();gUi('원본 엑셀 연결을 끊었습니다. 파일은 그대로 남아 있습니다','ok')}
+function renderOrigList(files){
+  const box=document.getElementById('origList');if(!box)return;box.replaceChildren();
+  if(!files.length)return;
+  box.append(el('div',{class:'note'},'원본으로 쓸 엑셀을 고르세요 (최근 수정 순)'));
+  for(const f of files)box.append(el('button',{class:'btn ofile',type:'button',onclick:()=>chooseOrig(f)},el('span',null,f.name),el('small',{class:'note'},new Date(f.modifiedTime).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'numeric',minute:'2-digit'}))));
 }
 function gFriendly(m){m=String(m||'');
   if(/Failed to fetch|NetworkError|Load failed|network/i.test(m))return '구글 드라이브에 연결하지 못했습니다. 인터넷 연결을 확인한 뒤 「지금 동기화」를 눌러 주세요.';
-  if(/\(403\)/.test(m))return '드라이브 접근이 거부되었습니다 (403). 로그인할 때 드라이브 권한 두 가지를 모두 허용했는지 확인해 주세요.';
+  if(/\(403\)/.test(m))return '드라이브 접근이 거부되었습니다 (403). 로그인할 때 드라이브 권한을 모두 허용했는지 확인해 주세요. 원본 파일을 다른 사람이 공유해 준 경우 편집 권한이 있어야 합니다.';
   if(/\(429\)/.test(m))return '요청이 너무 많았습니다. 잠시 뒤에 다시 시도해 주세요.';
   if(/\(5\d\d\)/.test(m))return '구글 서버가 잠시 응답하지 않습니다. 잠시 뒤에 다시 시도해 주세요.';
   if(/로그인/.test(m)&&!/스크립트/.test(m))return m+(/다시/.test(m)?'':' 「지금 동기화」를 눌러 다시 로그인해 주세요.');
@@ -655,7 +729,11 @@ function gUi(msg,kind){
   st.textContent=gBusy?'동기화하는 중…':!on?'연결되지 않음':err?'확인이 필요합니다':'연결됨'+(t?' · 마지막 동기화 '+gAgo(t):'');
   const nb=document.getElementById('gsNow');nb.disabled=gBusy;nb.textContent=on?'지금 동기화':'구글 로그인하고 시작';
   document.getElementById('gsOff').hidden=!on;
-  const xl=document.getElementById('gsXlsx');if(GM.xlsxLink&&/^https:\/\//.test(GM.xlsxLink)){xl.hidden=false;xl.href=GM.xlsxLink}else xl.hidden=true;
+  const os=document.getElementById('origState');if(os){const o=D.meta&&D.meta.orig;
+    os.textContent=o?`연결됨: ${GM.origName||o.name}`+(GM.origAt?` · 마지막 저장 ${gAgo(GM.origAt)}`:''):'연결 안 됨 · 지금은 내 드라이브에 「대표기도자_종합관리_섭외함.xlsx」를 따로 만들어 저장합니다';
+    document.getElementById('origPick').textContent=o?'다른 파일로 바꾸기':'드라이브에서 원본 엑셀 고르기';document.getElementById('origOff').hidden=!o;
+    const ol=document.getElementById('origOpen');if(o&&GM.origLink&&/^https:\/\//.test(GM.origLink)){ol.hidden=false;ol.href=GM.origLink}else ol.hidden=true;}
+  const xl=document.getElementById('gsXlsx');if(!(D.meta&&D.meta.orig)&&GM.xlsxLink&&/^https:\/\//.test(GM.xlsxLink)){xl.hidden=false;xl.href=GM.xlsxLink}else xl.hidden=true;
   const m=document.getElementById('gsMsg');if(msg!==undefined){m.textContent=msg;m.className='msg'+(kind?' '+kind:'')}else if(err&&!m.textContent){m.textContent=gFriendly(gErr);m.className='msg err'}
 }
 
@@ -678,9 +756,9 @@ function aiContext(){
     const rows=[];for(const p of SUN){const s=sunStatus(p,Y);if(s.level==='done'||s.level==='excluded')continue;const last=lastOf(s.hist,date);const f=prefs(p);
       rows.push({p,s,last,f,score:last?daysBetween(last.d,date):S.neverDays})}
     rows.sort((a,b)=>b.score-a.score);
-    lines.push('','후보(마지막 기도가 오래된 순, 최대 60명). 형식: 이름 | 구분 | 최근기도 | 이전기록 | 부별횟수 | 참석·봉사 | 특이사항 | 상태');
+    lines.push('','후보(마지막 기도가 오래된 순, 최대 60명). 트랙①=한 번도 안 했거나 3년 이상 쉰 분, 트랙②=3년 안에 한 번 이상 한 분. 추천할 때 두 트랙으로 나눠서 답하세요. 형식: 트랙 | 이름 | 구분 | 최근기도 | 이전기록 | 부별횟수 | 참석·봉사 | 특이사항 | 상태');
     for(const r of rows.slice(0,60)){const prev=r.s.hist.slice(-4,-1).reverse().map(h=>h.d.slice(2,7)+' '+h.part+'부').join(', ');
-      lines.push([r.p.n,r.p.g.join('·'),r.last?r.last.d+' '+r.last.part+'부':'기도 이력 없음'+(r.p.bigo?'('+r.p.bigo+')':''),prev||'-',[1,2,3].map(k=>k+'부'+r.f.cnt[k]).join('/'),r.p.att||'-',[(r.p.ex&&r.p.ex!==r.p.att?r.p.ex:''),r.s.passNote].filter(Boolean).join(' / ')||'-',r.s.level==='caution'?'확인필요: '+r.s.reasons[0]:'가능'].join(' | '))}
+      lines.push([(!r.last||r.score>=1095)?'①':'②',r.p.n,r.p.g.join('·'),r.last?r.last.d+' '+r.last.part+'부':'기도 이력 없음'+(r.p.bigo?'('+r.p.bigo+')':''),prev||'-',[1,2,3].map(k=>k+'부'+r.f.cnt[k]).join('/'),r.p.att||'-',[(r.p.ex&&r.p.ex!==r.p.att?r.p.ex:''),r.s.passNote].filter(Boolean).join(' / ')||'-',r.s.level==='caution'?'확인필요: '+r.s.reasons[0]:'가능'].join(' | '))}
   }else{
     lines.push('특별예배 후보 (장로·안수집사). 형식: 이름 | 직분 | 참석예배 | 최근1년횟수 | 기록');
     for(const r of spRows(date).filter(r=>!r.act&&!r.ov.exclude))lines.push([r.p.n,r.p.rank,r.p.att||'-',r.yr,r.hist.map(h=>h.d).join(', ')||'없음'].join(' | '));
@@ -705,6 +783,69 @@ async function askAi(q){
     else acts.append(el('button',{class:'btn small',onclick:()=>{saveAssign(null,{kind:'sp',date:S.date,part:S.ev||'특별예배',name:p.n,status:'연락중',memo:'AI 추천'});flash(p.n+' 님을 연락중으로 기록했습니다','ok')}},p.n+' 섭외'));
   }
   out.replaceChildren(el('div',{class:'aitext'},text),named.length?acts:'');
+}
+
+/* ---------- 원본 엑셀을 서식 그대로 두고 내용만 고치기 (ExcelJS) ---------- */
+let ejsP=null;
+function loadExcelJS(){if(window.ExcelJS)return Promise.resolve();if(!ejsP)ejsP=new Promise((res,rej)=>{const s=document.createElement('script');s.src='./exceljs.min.js';s.onload=res;s.onerror=()=>{ejsP=null;rej(new Error('엑셀 편집 도구를 불러오지 못했습니다'))};document.head.append(s)});return ejsP}
+const cText=c=>{try{return String(c.text??'').trim()}catch(e){return ''}};
+function findHeader(ws){for(let r=1;r<=6;r++){const row=ws.getRow(r);let hit=false;row.eachCell(c=>{if(cText(c)==='이름')hit=true});if(hit)return r}return 0}
+function headerMap(ws,hr){const m={};ws.getRow(hr).eachCell({includeEmpty:false},(c,col)=>{const t=cText(c);if(t&&!(t in m))m[t]=col});return m}
+function setCell(ws,r,c,v){const cell=ws.getCell(r,c);const cur=cell.value;
+  const same=(cur instanceof Date&&v instanceof Date)?+cur===+v:(cur==null||cur===''?null:cur)===(v==null||v===''?null:v);
+  if(!same)cell.value=v}
+function copyStyle(ws,r,from,to){const a=ws.getCell(r,from),b=ws.getCell(r,to);if(a.style)b.style=JSON.parse(JSON.stringify(a.style))}
+const histOfSun=p=>mergeH(p.h,Object.values(D.assigns).filter(a=>!a.x&&a.kind==='sun'&&a.name===p.n&&a.status==='확정').map(a=>[a.date,+a.part]));
+const histOfSp=p=>mergeH(p.h,Object.values(D.assigns).filter(a=>!a.x&&a.kind==='sp'&&a.name===p.n&&a.status==='확정').map(a=>[a.date,null]));
+function patchHistSheet(ws,withApp){
+  const hr=findHeader(ws);if(!hr)return;let H=headerMap(ws,hr);
+  const need=new Set();for(const p of SUN)for(const [d] of histOfSun(p))need.add(+d.slice(0,4));
+  for(const y of [...need].sort((a,b)=>a-b)){ // 없는 연도 열은 가장 최근 연도 열 앞에 끼워 넣는다
+    if(H[String(y)])continue;const ys=Object.keys(H).filter(k=>/^\d{4}$/.test(k)).map(Number);
+    const next=ys.filter(x=>x<y).sort((a,b)=>b-a)[0];const at=next?H[String(next)]:(H['최근부']?H['최근부']+1:ws.columnCount+1);
+    ws.spliceColumns(at,0,[]);ws.getCell(hr,at).value=y;copyStyle(ws,hr,at+1,at);
+    for(let r=hr+1;r<=ws.rowCount;r++)copyStyle(ws,r,at+1,at);
+    try{ws.getColumn(at).width=ws.getColumn(at+1).width}catch(e){}
+    H=headerMap(ws,hr);
+  }
+  if(withApp){let last=ws.columnCount;for(const name of ['앱메모','제외사유','패스기록']){if(!H[name]){last++;ws.getCell(hr,last).value=name;copyStyle(ws,hr,last-1,last);H[name]=last}}}
+  const years=Object.keys(H).filter(k=>/^\d{4}$/.test(k));
+  for(let r=hr+1;r<=ws.rowCount;r++){
+    const n=cText(ws.getCell(r,H['이름']||1));const p=n&&byName.get(n);if(!p)continue;
+    const h=histOfSun(p);
+    for(const y of years){const c=H[y];const cur=cText(ws.getCell(r,c));const keep=cur.split('\n').map(s=>s.trim()).filter(s=>s&&!/^\d\d-\d\d \d부$/.test(s));
+      const lines=[...h.filter(x=>x[0].startsWith(y+'-')).map(x=>x[0].slice(5)+' '+x[1]+'부'),...keep];setCell(ws,r,c,lines.length?lines.join('\n'):null)}
+    const last=h[h.length-1];
+    if(H['최근기도일'])setCell(ws,r,H['최근기도일'],last?last[0]:null);
+    if(H['최근부'])setCell(ws,r,H['최근부'],last?last[1]+'부':null);
+    if(H['총횟수'])setCell(ws,r,H['총횟수'],h.length);
+    if(withApp){setCell(ws,r,H['앱메모'],p.memo||null);setCell(ws,r,H['제외사유'],p.exclude?(p.exReason||'제외'):null);setCell(ws,r,H['패스기록'],fmtPasses(p.passes)||null)}
+  }
+}
+function patchSpSheet(ws){
+  if(!ws)return;const hr=findHeader(ws);if(!hr)return;let H=headerMap(ws,hr);
+  const max=Math.max(0,...SP.map(p=>histOfSp(p).length));
+  let dc=Object.keys(H).filter(k=>/^\d+차$/.test(k)).map(k=>+k.replace('차','')).sort((a,b)=>a-b);
+  for(let k=(dc[dc.length-1]||0)+1;k<=max;k++){const at=H[(k-1)+'차']+1;ws.spliceColumns(at,0,[]);ws.getCell(hr,at).value=k+'차';copyStyle(ws,hr,at-1,at);for(let r=hr+1;r<=ws.rowCount;r++)copyStyle(ws,r,at-1,at);H=headerMap(ws,hr)}
+  dc=Object.keys(H).filter(k=>/^\d+차$/.test(k)).sort((a,b)=>parseInt(a)-parseInt(b));
+  for(let r=hr+1;r<=ws.rowCount;r++){const n=cText(ws.getCell(r,H['이름']||1));const p=n&&spByName.get(n);if(!p)continue;const h=histOfSp(p);
+    dc.forEach((k,i)=>{const d=h[i]?h[i][0]:null;setCell(ws,r,H[k],d?new Date(Date.UTC(+d.slice(0,4),+d.slice(5,7)-1,+d.slice(8,10))):null);if(d)ws.getCell(r,H[k]).numFmt=ws.getCell(r,H[k]).numFmt||'yyyy-mm-dd'});
+    if(H['총횟수'])setCell(ws,r,H['총횟수'],h.length||null)}
+}
+function writeAssignSheet(wb){
+  const old=wb.getWorksheet('섭외기록');if(old)wb.removeWorksheet(old.id);
+  const ws=wb.addWorksheet('섭외기록');
+  ws.addRow(['섭외 기록 (대표기도 섭외함이 자동으로 고칩니다)']);ws.getRow(1).font={bold:true};
+  ws.addRow(['날짜','구분','예배','이름','상태','메모','수정시각','ID']);ws.getRow(2).font={bold:true};
+  for(const a of Object.values(D.assigns).filter(a=>!a.x).sort((a,b)=>a.date<b.date?-1:1))ws.addRow([a.date,a.kind==='sp'?'특별':'주일',a.kind==='sun'?a.part+'부':a.part,a.name,a.status,a.memo||'',new Date(a.u||0).toISOString(),a.id]);
+  ws.columns.forEach((c,i)=>{c.width=[11,6,14,8,7,30,22,16][i]||10});
+}
+async function patchOriginal(buf){
+  await loadExcelJS();const wb=new ExcelJS.Workbook();await wb.xlsx.load(buf);
+  const sun=wb.getWorksheet('주일대표기도_이력');if(!sun)throw new Error('원본 엑셀에 "주일대표기도_이력" 시트가 없습니다');
+  patchHistSheet(sun,true);const all=wb.getWorksheet('역대전체_기도이력');if(all)patchHistSheet(all,false);
+  patchSpSheet(wb.getWorksheet('특별예배_특새기록'));writeAssignSheet(wb);
+  return await wb.xlsx.writeBuffer();
 }
 
 /* ---------- 일정표 화면 ---------- */
@@ -769,12 +910,12 @@ function renderGrid(){
 }
 
 /* ---------- 오른쪽 패널 ---------- */
-function openPanel(p){S.resetScroll=true;S.panel=p;S.q='';S.more=false;S.reason=null;renderPanel();setTimeout(()=>{const x=document.querySelector('.panel-x');if(x)x.focus()},30)}
+function openPanel(p){S.resetScroll=true;S.panel=p;S.q='';S.more={};S.reason=null;renderPanel();setTimeout(()=>{const x=document.querySelector('.panel-x');if(x)x.focus()},30)}
 function closePanel(){S.panel=null;document.getElementById('drawerRoot').replaceChildren()}
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.panel)closePanel()});
 function panelShell(title,sub,body,back){
   const old=document.querySelector('#drawerRoot .drawer');const keep=old?old.scrollTop:0;
-  const d=el('aside',{class:'drawer'+(old?'':' anim'),role:'dialog','aria-label':title});
+  const d=el('aside',{class:'drawer'+(S.panel&&S.panel.type==='cell'?' wide':'')+(old?'':' anim'),role:'dialog','aria-label':title});
   d.append(el('div',{class:'dh'},
     el('div',{style:'display:flex;gap:8px;align-items:flex-start;min-width:0'},back?el('button',{class:'btn small ghost',onclick:back},'◀'):null,el('div',{style:'min-width:0'},el('h3',null,title),sub?el('div',{class:'note'},sub):null)),
     el('button',{class:'btn small panel-x',onclick:closePanel},'닫기')),...body);
@@ -812,10 +953,12 @@ function reasonForm(name,Y){
   return el('div',{class:'rform'},el('div',{class:'note'},t==='pass'?`${Y}년은 넘기고 ${Y+1}년에 다시 추천합니다. 내년 섭외 때 참고할 사유를 적어 주세요.`:'기도 명단에서 제외합니다. 나중에 참고할 사유를 적어 주세요.'),
     el('div',{style:'display:flex;gap:6px'},inp,el('button',{class:'btn small '+(t==='pass'?'primary':'danger'),onclick:ok},t==='pass'?'패스':'제외'),el('button',{class:'btn small ghost',onclick:()=>{S.reason=null;renderPanel()}},'취소')));
 }
-function filterList(){ /* 검색은 목록만 숨기고 보여서, 입력칸을 다시 그리지 않음 (한글 조합이 끊기지 않게) */
-  const q=(S.q||'').trim();let k=0;const rows=document.querySelectorAll('.drawer .crow[data-s]');
-  rows.forEach(r=>{const m=!q||r.dataset.s.includes(q);const show=m&&(q||S.more||k<40);r.hidden=!show;if(m)k++});
-  const mb=document.getElementById('moreB');if(mb)mb.hidden=!!q||S.more||k<=40;
+function filterList(){ /* 검색은 목록만 숨기고 보여서, 입력칸을 다시 그리지 않음 (한글 조합이 끊기지 않게). 트랙마다 따로 40명씩 */
+  const q=(S.q||'').trim();const more=S.more||{};
+  document.querySelectorAll('.drawer .clist').forEach(list=>{const key=list.dataset.t||'all';let k=0;
+    list.querySelectorAll('.crow[data-s]').forEach(r=>{const m=!q||r.dataset.s.includes(q);const show=m&&(q||more===true||more[key]||k<40);r.hidden=!show;if(m)k++});
+    const mb=list.querySelector('.moreB');if(mb)mb.hidden=!!q||more===true||!!more[key]||k<=40;
+    const em=list.querySelector('.cempty');if(em)em.hidden=k>0;});
 }
 function renderCellPanel(P){
   const {date,part}=P;const Y=+date.slice(0,4);const c=cellInfo(date,part);const dd=parse(date);
@@ -835,10 +978,11 @@ function renderCellPanel(P){
   const tools=el('div',{class:'ptools'},
     el('input',{id:'pq',placeholder:'이름·목장 검색',value:S.q,oninput:e=>{S.q=e.target.value;filterList()}}),
     el('label',{class:'note',style:'display:flex;gap:6px;align-items:center'},el('input',{type:'checkbox',id:'pcau',checked:S.showCaution,onchange:e=>{S.showCaution=e.target.checked;renderPanel()}}),'확인 필요한 분도'));
-  const list=el('div',{class:'clist'});
-  shown.forEach((r,i)=>{
+  const T3=1095; // 3년
+  const trackA=shown.filter(r=>r.gap==null||r.gap>=T3),trackB=shown.filter(r=>!(r.gap==null||r.gap>=T3));
+  const mkRow=(r,i)=>{
     const p=r.p;const prevs=r.s.hist.filter(h=>h.d<date).slice(-4,-1).reverse();
-    list.append(el('div',{class:'crow','data-s':hay(r),'data-i':i},
+    return el('div',{class:'crow','data-s':hay(r)},
       el('div',{class:'rank'},i+1),
       el('div',{style:'min-width:0'},
         el('div',{class:'cline'},el('button',{class:'pname',onclick:()=>openPanel({type:'person',name:p.n,back:P})},p.n),el('span',{class:'note'},p.g.join('·')+(p.mj?' · '+p.mj:''))),
@@ -851,10 +995,22 @@ function renderCellPanel(P){
           r.s.passNote?pill(r.s.passNote,'warn'):null,
           r.s.level==='caution'?pill(r.s.reasons[0]||'확인 필요','warn'):null)),
       actBox(p.n,Y,()=>{saveAssign(null,{kind:'sun',date,part:String(part),name:p.n,status:'연락중',memo:''});flash(`${p.n} 님을 ${+date.slice(5,7)}/${+date.slice(8)} ${part}부 연락중으로 기록했습니다`,'ok')}),
-      reasonForm(p.n,Y)));
-  });
-  list.append(el('button',{class:'btn small ghost',id:'moreB',style:'margin:8px auto',onclick:()=>{S.more=true;filterList()}},'후보 '+shown.length+'명 모두 보기'));
-  body.push(el('div',{class:'sec'},el('div',{class:'sec-t',id:'candCnt'},`추천 후보 ${shown.length}명 · ${Y}년에 아직 기도하지 않은 목자·권사, 오래된 순`),tools,list));
+      reasonForm(p.n,Y));
+  };
+  const mkTrack=(key,title,desc,arr)=>{
+    const list=el('div',{class:'clist','data-t':key});
+    arr.forEach((r,i)=>list.append(mkRow(r,i)));
+    list.append(el('div',{class:'note cempty',hidden:true,style:'padding:10px 2px'},arr.length?'검색과 맞는 분이 없습니다':'해당하는 분이 없습니다'));
+    list.append(el('button',{class:'btn small ghost moreB',style:'margin:8px auto',onclick:()=>{S.more={...(S.more||{}),[key]:true};filterList()}},arr.length+'명 모두 보기'));
+    return el('div',{class:'track track-'+key},el('div',{class:'track-h'},el('b',null,title+' '),el('span',{class:'tcount'},arr.length+'명'),el('div',{class:'note'},desc)),list);
+  };
+  body.push(el('div',{class:'sec'},el('div',{class:'sec-t',id:'candCnt'},`추천 후보 ${shown.length}명 · ${Y}년에 아직 기도하지 않은 목자·권사, 각 줄마다 오래된 순`),tools,
+    el('div',{class:'tjump'},el('span',{class:'note'},'바로 가기'),
+      el('button',{class:'btn small ghost',onclick:()=>document.querySelector('.drawer .track-a').scrollIntoView({behavior:'smooth'})},'① '+trackA.length+'명'),
+      el('button',{class:'btn small ghost',onclick:()=>document.querySelector('.drawer .track-b').scrollIntoView({behavior:'smooth'})},'② '+trackB.length+'명')),
+    el('div',{class:'tracks'},
+      mkTrack('a','① 첫 기도 · 3년 이상 쉬신 분','한 번도 기도하지 않으셨거나 마지막 기도가 3년 넘은 분',trackA),
+      mkTrack('b','② 최근 3년 안에 기도하신 분','3년 안에 한 번 이상 기도하신 분',trackB))));
   setTimeout(filterList,0);
   panelShell(`${dd.getMonth()+1}월 ${dd.getDate()}일 주일 ${part}부`,'대표기도',body);
 }
@@ -978,6 +1134,8 @@ function openSettings(){$('aiKeyIn').value=LS.get('pr-gkey')||'';$('aiKeyMsg').t
 function closeSettings(){if(dlgSet.open)dlgSet.close()}
 $('bSet').onclick=openSettings;$('setX').onclick=closeSettings;$('bSync').onclick=()=>{openSettings();if(!gOn())return;syncNow()};
 $('gsNow').onclick=syncNow;$('gsOff').onclick=gOff;
+$('origPick').onclick=async()=>{gUi('드라이브의 엑셀 파일을 찾는 중…');try{const fs=await listXlsx();renderOrigList(fs);gUi(fs.length?'':'내 드라이브에서 엑셀 파일을 찾지 못했습니다. 원본 엑셀을 드라이브에 먼저 올려 주세요',fs.length?undefined:'err')}catch(e){gUi(gFriendly(e.message),'err')}};
+$('origOff').onclick=unlinkOrig;
 const pick=()=>{$('fXlsx').value='';$('fXlsx').click()};
 $('setImport').onclick=pick;$('obImport').onclick=pick;
 $('fXlsx').onchange=e=>{const f=e.target.files[0];if(f)importFile(f)};
