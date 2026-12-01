@@ -275,6 +275,27 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
 .msgact{display:flex;justify-content:flex-end;gap:8px}
 .ctrow{display:flex;gap:10px;align-items:center;padding:4px 0}
 .grp textarea{min-height:150px;font-size:13.5px;line-height:1.55}
+/* 설정: 늘메모처럼 첫 화면은 메뉴 목록, 누르면 안쪽 화면 */
+#dlgSet{width:min(460px,calc(100% - 24px));border-radius:20px}
+#dlgSet .dlg{gap:0}
+#setBack[hidden]{display:none}
+#dlgSet .dh .tt{padding-left:4px}
+.spg{display:flex;flex-direction:column;gap:14px;padding:6px 0 4px}
+.sgrp{background:var(--hover);border-radius:16px;overflow:hidden}
+.rw{display:flex;align-items:center;gap:14px;min-height:64px;padding:10px 16px;width:100%;text-align:left;color:var(--fg);border-top:1px solid var(--line2)}
+.sgrp .rw:first-child{border-top:0}
+.rw:active,.rw:hover{background:var(--hover)}
+.mi{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--mc)}
+.rl{flex:1;min-width:0;display:flex;flex-direction:column;font-size:15px;font-weight:500}
+.rl small{font-size:12.5px;color:var(--fg2);font-weight:400;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chv{flex:none;width:8px;height:8px;border-right:2px solid var(--fg2);border-top:2px solid var(--fg2);transform:rotate(45deg);margin-right:4px}
+.sbox{background:var(--hover);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.sbox .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.sbox textarea{min-height:150px;font-size:13.5px;line-height:1.55}
+.sst{font-size:15px;font-weight:500}
+.shelp{margin:0 6px;line-height:1.6}
+.spg>.btn.ghost{align-self:flex-start;margin-left:-4px}
+@media (max-width:640px){#dlgSet{width:100vw;border-radius:0}}
 /* 알림 */
 .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:40;max-width:min(560px,calc(100% - 32px));background:var(--fg);color:var(--bg);border-radius:10px;padding:11px 16px;font-size:13.5px;box-shadow:var(--shadow)}
 .toast.err{background:var(--danger)}
@@ -298,6 +319,11 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
   <symbol id="i-more" viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.4" fill="currentColor"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/><circle cx="12" cy="19" r="1.4" fill="currentColor"/></symbol>
   <symbol id="i-swap" viewBox="0 0 24 24"><path d="M7 7h13M16 3l4 4-4 4M17 17H4M8 21l-4-4 4-4"/></symbol>
   <symbol id="i-clip" viewBox="0 0 24 24"><path d="M20.5 11.5l-8.2 8.2a5 5 0 0 1-7-7l8.5-8.5a3.3 3.3 0 0 1 4.7 4.7l-8.5 8.5a1.7 1.7 0 0 1-2.4-2.4l7.8-7.8"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13l3 4M12 13l-3 4"/></symbol>
+  <symbol id="i-msg" viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1.1-4.6A8 8 0 1 1 21 12z"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M11 18h2"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+  <symbol id="i-db" viewBox="0 0 24 24"><ellipse cx="12" cy="5.5" rx="7.5" ry="2.8"/><path d="M4.5 5.5v13c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8v-13M4.5 12c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8"/></symbol>
   <symbol id="i-ext" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></symbol>
 </svg>
 <header class="top">
@@ -354,60 +380,84 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
 
 <dialog id="dlgSet" aria-label="설정">
   <div class="dlg">
-    <div class="dh"><button class="ib" id="setX" type="button" title="닫기" aria-label="닫기"><svg class="i"><use href="#i-back"/></svg></button><div class="tt"><h3>설정</h3><div class="note" id="srcline"></div></div></div>
-    <div class="grp">
-      <h4>구글 드라이브 동기화</h4>
-      <div id="gsState"></div>
-      <div class="msg" id="gsMsg" role="status"></div>
-      <div class="row"><button class="btn primary" id="gsNow" type="button">구글 로그인하고 시작</button><a class="btn" id="gsXlsx" target="_blank" rel="noopener" hidden>드라이브의 엑셀 열기</a></div>
-      <p class="note">늘메모와 같은 방식입니다. 명단·이력·섭외 기록은 드라이브의 앱 전용 숨김 폴더에 저장되고, 고치면 몇 초 뒤 자동으로 올라갑니다. 기기마다 고친 항목을 하나씩 비교해 합치므로 서로 지워지지 않습니다.</p>
-      <button class="btn small ghost danger" id="gsOff" type="button" hidden style="align-self:flex-start">연결 해제</button>
+    <div class="dh"><button class="ib" id="setBack" type="button" title="뒤로" aria-label="뒤로"><svg class="i"><use href="#i-back"/></svg></button><div class="tt"><h3 id="setTitle">설정</h3></div><button class="ib" id="setX" type="button" title="닫기" aria-label="닫기"><svg class="i"><use href="#i-x"/></svg></button></div>
+
+    <div class="spg" data-p="main">
+      <div class="sgrp">
+      <button type="button" class="rw mrow" data-go="sync"><i class="mi" style="--mc:#4285f4"><svg class="i" style="stroke:#fff"><use href="#i-sync"/></svg></i><span class="rl">구글 동기화<small id="smG"></small></span><span class="chv"></span></button>
+      <button type="button" class="rw mrow" data-go="orig"><i class="mi" style="--mc:#188038"><svg class="i" style="stroke:#fff"><use href="#i-file"/></svg></i><span class="rl">원본 엑셀<small id="smO"></small></span><span class="chv"></span></button>
+      </div>
+      <div class="sgrp">
+      <button type="button" class="rw mrow" data-go="upd"><i class="mi" style="--mc:#0e8a74"><svg class="i" style="stroke:#fff"><use href="#i-ppl"/></svg></i><span class="rl">기도 데이터 업데이트<small id="smU"></small></span><span class="chv"></span></button>
+      <button type="button" class="rw mrow" data-go="msg"><i class="mi" style="--mc:#e8710a"><svg class="i" style="stroke:#fff"><use href="#i-msg"/></svg></i><span class="rl">문자 문구<small id="smM"></small></span><span class="chv"></span></button>
+      <button type="button" class="rw mrow" data-go="ct"><i class="mi" style="--mc:#9c6ade"><svg class="i" style="stroke:#fff"><use href="#i-phone"/></svg></i><span class="rl">연락처 한꺼번에 넣기<small id="smC"></small></span><span class="chv"></span></button>
+      </div>
+      <div class="sgrp">
+      <button type="button" class="rw mrow" data-go="ai"><i class="mi" style="--mc:#1a73e8"><svg class="i" style="stroke:#fff"><use href="#i-ai"/></svg></i><span class="rl">AI (Gemini)<small id="smA"></small></span><span class="chv"></span></button>
+      <button type="button" class="rw mrow" data-go="look"><i class="mi" style="--mc:#5f6368"><svg class="i" style="stroke:#fff"><use href="#i-sun"/></svg></i><span class="rl">화면<small id="smL"></small></span><span class="chv"></span></button>
+      <button type="button" class="rw mrow" data-go="data"><i class="mi" style="--mc:#d93025"><svg class="i" style="stroke:#fff"><use href="#i-db"/></svg></i><span class="rl">데이터 · 엑셀 파일<small id="smD"></small></span><span class="chv"></span></button>
+      </div>
+      <div class="note" id="srcline" style="text-align:center"></div>
     </div>
-    <div class="grp">
-      <h4>원본 엑셀</h4>
-      <div id="origState"></div>
-      <div class="row"><button class="btn" id="origPick" type="button">드라이브에서 원본 엑셀 고르기</button><a class="btn" id="origOpen" target="_blank" rel="noopener" hidden>원본 열기</a></div>
-      <div id="origList" class="olist"></div>
-      <p class="note">원본 엑셀을 내 드라이브에 올린 뒤 여기서 고르세요. 동기화할 때마다 앱에서 고친 내용이 그 파일에 서식 그대로 들어가고, 엑셀에서 직접 고친 내용도 앱으로 읽어 옵니다.</p>
-      <button class="btn small ghost danger" id="origOff" type="button" hidden style="align-self:flex-start">원본 연결 끊기</button>
+
+    <div class="spg" data-p="sync" data-t="구글 동기화" hidden>
+      <div class="sbox">
+        <div id="gsState" class="sst"></div>
+        <div class="msg" id="gsMsg" role="status"></div>
+        <div class="row"><button class="btn primary" id="gsNow" type="button">구글 로그인하고 시작</button><a class="btn" id="gsXlsx" target="_blank" rel="noopener" hidden>드라이브의 엑셀 열기</a></div>
+      </div>
+      <p class="note shelp">늘메모와 같은 방식입니다. 드라이브의 앱 전용 숨김 폴더에 저장되고, 폰·PC가 고친 항목을 하나씩 합칩니다.</p>
+      <button class="btn small ghost danger" id="gsOff" type="button" hidden>연결 해제</button>
     </div>
-    <div class="grp">
-      <h4>기도 데이터 업데이트</h4>
-      <p class="note">해마다 목자 전체 명단이나 권사 신임·은퇴를 넣어 명단을 고칩니다. AI 창에서 글로 적거나 파일을 첨부하면 지금 명단과 비교한 변경안이 나옵니다. 반영한 내용은 원본 엑셀의 「기도데이터_업데이트」 시트에도 기록됩니다.</p>
-      <div class="row"><button class="btn" id="updStart" type="button">업데이트 시작</button></div>
-      <div id="updList" class="olist"></div>
+
+    <div class="spg" data-p="orig" data-t="원본 엑셀" hidden>
+      <div class="sbox">
+        <div id="origState" class="sst"></div>
+        <div class="row"><button class="btn primary" id="origPick" type="button">드라이브에서 고르기</button><a class="btn" id="origOpen" target="_blank" rel="noopener" hidden>원본 열기</a></div>
+        <div id="origList" class="olist"></div>
+      </div>
+      <p class="note shelp">원본 엑셀을 내 드라이브에 올린 뒤 고르세요. 동기화할 때마다 앱에서 고친 내용이 서식 그대로 들어가고, 엑셀에서 고친 내용도 읽어 옵니다.</p>
+      <button class="btn small ghost danger" id="origOff" type="button" hidden>원본 연결 끊기</button>
     </div>
-    <div class="grp">
-      <h4>문자</h4>
-      <p class="note">섭외한 분 카드의 「섭외 문자」「안내 문자」를 누르면 아래 문구가 채워진 채로 폰 문자앱이 열립니다. {이름} {호칭} {월일} {예배} {날짜시간} 자리는 자동으로 바뀝니다. 예배 시간: 1부 8시 · 2부 10시 · 3부 12시</p>
-      <label class="note" for="tplInvite">섭외 문자</label><textarea id="tplInvite" rows="8"></textarea>
-      <label class="note" for="tplGuide">추가 안내 문자</label><textarea id="tplGuide" rows="8"></textarea>
-      <div class="row"><button class="btn small" id="tplSave" type="button">문구 저장</button><button class="btn small ghost" id="tplReset" type="button">처음 문구로</button><span class="msg" id="tplMsg"></span></div>
+
+    <div class="spg" data-p="upd" data-t="기도 데이터 업데이트" hidden>
+      <div class="sbox"><button class="btn primary" id="updStart" type="button">업데이트 시작</button><div id="updList" class="olist"></div></div>
+      <p class="note shelp">목자 전체 명단이나 권사 신임·은퇴를 AI 창에 넣으면 지금 명단과 비교한 변경안이 나옵니다. 반영한 내용은 엑셀 「기도데이터_업데이트」 시트에도 남습니다.</p>
     </div>
-    <div class="grp">
-      <h4>연락처 한꺼번에 넣기</h4>
-      <p class="note">폰 연락처의 이름이 명단과 같으면 번호를 자동으로 넣습니다 ("홍길동 권사"처럼 직분이 붙어 있어도 됩니다). 안드로이드 크롬은 폰 연락처에서 여러 명을 골라 바로 넣을 수 있고, 아이폰은 연락처 앱에서 내보낸 vCard(.vcf) 파일을 올리면 됩니다.</p>
-      <div class="row"><button class="btn" id="ctPick" type="button" hidden>폰 연락처에서 고르기</button><button class="btn" id="ctVcf" type="button">vCard 파일 올리기</button><input type="file" id="ctFile" accept=".vcf,text/vcard,text/x-vcard" hidden></div>
-      <div id="ctMatch" style="display:flex;flex-direction:column;gap:8px"></div>
+
+    <div class="spg" data-p="msg" data-t="문자 문구" hidden>
+      <div class="sbox">
+        <label class="note" for="tplInvite">섭외 문자</label><textarea id="tplInvite" rows="8"></textarea>
+        <label class="note" for="tplGuide">안내 문자</label><textarea id="tplGuide" rows="8"></textarea>
+        <div class="row"><button class="btn primary small" id="tplSave" type="button">저장</button><button class="btn small ghost" id="tplReset" type="button">처음 문구로</button><span class="msg" id="tplMsg"></span></div>
+      </div>
+      <p class="note shelp">{이름} {호칭} {월일} {예배} {날짜시간}은 자동으로 바뀝니다. 1부 8시 · 2부 10시 · 3부 12시</p>
     </div>
-    <div class="grp">
-      <h4>엑셀 파일</h4>
-      <div class="row"><button class="btn" id="setImport" type="button">불러오기</button><button class="btn" id="setExport" type="button">내려받기</button></div>
-      <p class="note">불러오면 이력은 합치고, 이 앱에서 쓴 메모와 섭외 기록은 그대로 둡니다.</p>
+
+    <div class="spg" data-p="ct" data-t="연락처 한꺼번에 넣기" hidden>
+      <div class="sbox">
+        <div class="row"><button class="btn primary" id="ctPick" type="button" hidden>폰 연락처에서 고르기</button><button class="btn" id="ctVcf" type="button">vCard 파일 올리기</button><input type="file" id="ctFile" accept=".vcf,text/vcard,text/x-vcard" hidden></div>
+        <div id="ctMatch" style="display:flex;flex-direction:column;gap:8px"></div>
+      </div>
+      <p class="note shelp">연락처 이름이 명단과 같으면 번호를 넣습니다. 안드로이드는 폰 연락처에서 여러 명을 고르고, 아이폰은 연락처 앱에서 내보낸 .vcf 파일을 올리세요.</p>
     </div>
-    <div class="grp">
-      <h4>AI (Gemini)</h4>
-      <div class="row" style="flex-wrap:nowrap"><input type="password" id="aiKeyIn" placeholder="Gemini API 키 (AIza…)" autocomplete="off" spellcheck="false" style="flex:1" aria-label="Gemini API 키"><a class="btn" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" title="Google AI Studio에서 API 키 확인·발급"><svg class="i" style="width:16px;height:16px"><use href="#i-ext"/></svg>키 확인</a></div>
-      <div class="row"><button class="btn small" id="aiKeySave" type="button">키 저장</button><span class="msg" id="aiKeyMsg"></span></div>
-      <p class="note">키는 이 기기에만 저장되고, 같은 주소의 늘메모에 넣은 키가 있으면 그것을 씁니다. AI에게 물으면 후보의 이름과 기도 이력, 특이사항이 구글로 전송됩니다.</p>
+
+    <div class="spg" data-p="ai" data-t="AI (Gemini)" hidden>
+      <div class="sbox">
+        <div class="row" style="flex-wrap:nowrap"><input type="password" id="aiKeyIn" placeholder="Gemini API 키 (AIza…)" autocomplete="off" spellcheck="false" style="flex:1" aria-label="Gemini API 키"><a class="btn" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" title="Google AI Studio에서 API 키 확인·발급"><svg class="i" style="width:16px;height:16px"><use href="#i-ext"/></svg>키 확인</a></div>
+        <div class="row"><button class="btn small primary" id="aiKeySave" type="button">저장</button><span class="msg" id="aiKeyMsg"></span></div>
+      </div>
+      <p class="note shelp">키는 이 기기에만 저장됩니다. 늘메모에 넣은 키가 있으면 그것을 씁니다.</p>
     </div>
-    <div class="grp">
-      <h4>화면</h4>
-      <div class="themes" id="themes"><button type="button" data-t="auto">기기 설정</button><button type="button" data-t="light">밝게</button><button type="button" data-t="dark">어둡게</button></div>
+
+    <div class="spg" data-p="look" data-t="화면" hidden>
+      <div class="sbox"><div class="themes" id="themes"><button type="button" data-t="auto">기기 설정</button><button type="button" data-t="light">밝게</button><button type="button" data-t="dark">어둡게</button></div></div>
     </div>
-    <div class="grp">
-      <h4>이 기기 데이터</h4>
-      <div class="row"><button class="btn small ghost danger" id="wipe" type="button">이 기기의 데이터 지우기</button></div>
+
+    <div class="spg" data-p="data" data-t="데이터 · 엑셀 파일" hidden>
+      <div class="sbox"><div class="row"><button class="btn" id="setImport" type="button">엑셀 불러오기</button><button class="btn" id="setExport" type="button">엑셀 내려받기</button></div></div>
+      <p class="note shelp">불러오면 이력은 합치고, 앱에서 쓴 메모와 섭외 기록은 그대로 둡니다.</p>
+      <button class="btn small ghost danger" id="wipe" type="button">이 기기의 데이터 지우기</button>
     </div>
   </div>
 </dialog>
@@ -856,7 +906,7 @@ function gUi(msg,kind){
   const nb=document.getElementById('gsNow');nb.disabled=gBusy;nb.textContent=on?'지금 동기화':'구글 로그인하고 시작';
   document.getElementById('gsOff').hidden=!on;
   const os=document.getElementById('origState');if(os){const o=D.meta&&D.meta.orig;
-    os.textContent=o?`연결됨: ${GM.origName||o.name}`+(GM.origAt?` · 마지막 저장 ${gAgo(GM.origAt)}`:''):'연결 안 됨 · 지금은 내 드라이브에 「대표기도자_종합관리_섭외함.xlsx」를 따로 만들어 저장합니다';
+    os.textContent=o?`연결됨: ${GM.origName||o.name}`+(GM.origAt?` · 마지막 저장 ${gAgo(GM.origAt)}`:''):'연결 안 됨';
     document.getElementById('origPick').textContent=o?'다른 파일로 바꾸기':'드라이브에서 원본 엑셀 고르기';document.getElementById('origOff').hidden=!o;
     const ol=document.getElementById('origOpen');if(o&&GM.origLink&&/^https:\/\//.test(GM.origLink)){ol.hidden=false;ol.href=GM.origLink}else ol.hidden=true;}
   const xl=document.getElementById('gsXlsx');if(!(D.meta&&D.meta.orig)&&GM.xlsxLink&&/^https:\/\//.test(GM.xlsxLink)){xl.hidden=false;xl.href=GM.xlsxLink}else xl.hidden=true;
@@ -1576,7 +1626,7 @@ function render(){
   document.getElementById('tab-grid').hidden=S.tab!=='grid';document.getElementById('tab-roster').hidden=S.tab!=='roster';
   if(S.tab==='grid')renderGrid();else renderRoster();
   if(S.panel){const ae=document.activeElement;if(!(ae&&ae.closest&&ae.closest('.drawer')&&/^(INPUT|TEXTAREA)$/.test(ae.tagName)&&ae.type!=='checkbox'))renderPanel()}
-  document.getElementById('srcline').textContent=`목자·권사 ${SUN.length}명 · 장로·안수집사 ${SP.length}명`+(D.meta&&D.meta.src?' · '+D.meta.src:'');
+  document.getElementById('srcline').textContent=D.meta&&D.meta.src?'불러온 파일: '+D.meta.src:'';
 }
 function shift(n){S.start=addDays(S.start,n*7);LS.set('pr-start',S.start);render()}
 document.getElementById('prevW').onclick=()=>shift(-1);document.getElementById('nextW').onclick=()=>shift(1);
@@ -1591,9 +1641,22 @@ function bestPart(p){const fs=[1,2,3].map(k=>({k,...fit(p,k)}));const f=prefs(p)
 /* ---------- 버튼 연결 ---------- */
 const $=id=>document.getElementById(id);
 const dlgSet=$('dlgSet'),aiP=$('aiPanel');
-function openSettings(){renderUpdHistory();$('tplInvite').value=tplOf('invite');$('tplGuide').value=tplOf('guide');$('tplMsg').textContent='';$('ctMatch').replaceChildren();$('aiKeyIn').value=LS.get('pr-gkey')||'';$('aiKeyMsg').textContent=(!LS.get('pr-gkey')&&LS.get('nm-gkey'))?'늘메모의 키를 쓰는 중':'';gUi();dlgSet.showModal()}
+function setPage(p){document.querySelectorAll('#dlgSet .spg').forEach(x=>x.hidden=x.dataset.p!==p);const pg=document.querySelector(`#dlgSet .spg[data-p="${p}"]`);
+  $('setTitle').textContent=p==='main'?'설정':pg.dataset.t;$('setBack').hidden=p==='main';if(p==='main')setSummary();dlgSet.scrollTop=0;const d=dlgSet.querySelector('.dlg');if(d)d.scrollTop=0}
+function setSummary(){const on=gOn(),t=+LS.get(GK.time)||0;const o=D.meta&&D.meta.orig;
+  $('smG').textContent=!on?'연결 안 됨':gErr?'확인 필요':'연결됨'+(t?' · '+gAgo(t):'');
+  $('smO').textContent=o?(GM.origName||o.name):'연결 안 됨';
+  const ups=(D.meta.updates||[]).filter(u=>!u.undone);$('smU').textContent=ups.length?`최근 ${ups[0].y}년 · ${ups[0].at}`:'해마다 목자·권사 명단 고치기';
+  $('smM').textContent=D.meta.tpl?'고친 문구 사용 중':'기본 문구';
+  const ph=[...SUN,...SP].filter(p=>p.phone).length;$('smC').textContent=ph?`번호 있는 분 ${ph}명`:'폰 연락처·vCard로 넣기';
+  $('smA').textContent=LS.get('pr-gkey')?'키 저장됨':LS.get('nm-gkey')?'늘메모 키 사용 중':'키 없음';
+  $('smL').textContent={auto:'기기 설정',light:'밝게',dark:'어둡게'}[LS.get('pr-theme')||LS.get('nm-theme')||'auto']||'기기 설정';
+  $('smD').textContent=`목자·권사 ${SUN.length}명 · 장로·안수집사 ${SP.length}명`}
+document.querySelectorAll('#dlgSet [data-go]').forEach(b=>b.onclick=()=>setPage(b.dataset.go));
+$('setBack').onclick=()=>setPage('main');
+function openSettings(){setPage('main');renderUpdHistory();$('tplInvite').value=tplOf('invite');$('tplGuide').value=tplOf('guide');$('tplMsg').textContent='';$('ctMatch').replaceChildren();$('aiKeyIn').value=LS.get('pr-gkey')||'';$('aiKeyMsg').textContent=(!LS.get('pr-gkey')&&LS.get('nm-gkey'))?'늘메모의 키를 쓰는 중':'';gUi();dlgSet.showModal()}
 function closeSettings(){if(dlgSet.open)dlgSet.close()}
-$('bSet').onclick=openSettings;$('setX').onclick=closeSettings;$('bSync').onclick=()=>{openSettings();if(!gOn())return;syncNow()};
+$('bSet').onclick=openSettings;$('setX').onclick=closeSettings;$('bSync').onclick=()=>{openSettings();setPage('sync');if(!gOn())return;syncNow()};
 $('gsNow').onclick=syncNow;$('gsOff').onclick=gOff;
 $('origPick').onclick=async()=>{gUi('드라이브의 엑셀 파일을 찾는 중…');try{const fs=await listXlsx();renderOrigList(fs);gUi(fs.length?'':'내 드라이브에서 엑셀 파일을 찾지 못했습니다. 원본 엑셀을 드라이브에 먼저 올려 주세요',fs.length?undefined:'err')}catch(e){gUi(gFriendly(e.message),'err')}};
 $('origOff').onclick=unlinkOrig;
