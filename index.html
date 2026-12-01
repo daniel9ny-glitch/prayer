@@ -1500,9 +1500,12 @@ function aiFullContext(){
   const as=[...S.assigns.values()].sort((a,b)=>a.date<b.date?-1:1);
   L.push('',`[섭외 기록 ${as.length}건] 형식: 날짜 | 예배 | 이름 | 상태 | 메모`);
   for(const a of as)L.push([a.date,asgLabel(a),a.name,a.status,a.memo||'-'].join(' | '));
+  {const c=pCfg();const m=preachMap((+todayIso.slice(0,4)+1)+'-12-31');const from=addDays(todayIso,-120);
+    L.push('',`[설교자 일정] 주일 기본 ${c.sun} · 수요 순서 ${c.wed.join('→')} · 금요 순서 ${c.fri.join('→')} · 매달 셋째 주일 다음 수요일은 쥬빌리. 형식: 날짜 예배 설교자(추천=아직 확정 전)`);
+    for(const [d,v] of m)if(d>=from&&v.n)L.push(`${d} ${SVCN[v.svc]} ${v.n}${v.src==='sug'?'(추천)':''}`)}
   return L.join('\n');
 }
-const AI_OPS=['hist_add','hist_del','hist_move','assign_set','assign_del','pass','unpass','exclude','unexclude','memo','phone','event_add','event_del'];
+const AI_OPS=['hist_add','hist_del','hist_move','assign_set','assign_del','pass','unpass','exclude','unexclude','memo','phone','event_add','event_del','preach_set'];
 const AI_SCHEMA={type:'OBJECT',properties:{
   answer:{type:'STRING',description:'사용자에게 보여 줄 한국어 답. 고칠 것이 있으면 "아래처럼 고치겠습니다. 확인하고 적용을 눌러 주세요"처럼 아직 바꾸지 않은 말투로 요약'},
   changes:{type:'ARRAY',description:'사용자가 고치라고 분명히 말했을 때만. 질문이나 추천만 했으면 빈 배열',items:{type:'OBJECT',properties:{
@@ -1522,11 +1525,15 @@ const AI_SYS=`너는 한국 교회 예배국의 대표기도자 섭외를 돕는
 사용자가 적은 날짜와 요일이 달력과 맞지 않으면 달력(위 주일 날짜 목록)을 기준으로 바로잡아 쓰고 answer에 어떻게 바로잡았는지 알린다. 주일 예배(1·2·3부)는 반드시 주일 날짜여야 한다.
 명단에 없는 사람도 사용자가 그날 기도했다고 하면 hist_add로 넣는다(회색으로 표시됨). 날짜는 꼭 YYYY-MM-DD로 쓴다. 아직 적용 전이니 answer에 '바꿨습니다'라고 쓰지 말고 '바꾸겠습니다'라고 쓴다.
 사용자가 기록을 고치거나 섭외·패스·제외·메모·연락처·특별예배 일정을 바꾸라고 분명히 말했을 때만 changes에 넣는다. 추천만 부탁하면 changes는 비운다. 사용자가 "그렇게 섭외해 줘"처럼 앞선 추천을 실행하라고 하면 assign_set으로 넣는다(status 연락중).
-op 설명: hist_add 지난 기도 기록 추가(name,date,part) / hist_del 기록 삭제(name,date) / hist_move 기록 날짜·부 변경(name,date,newDate,newPart) / assign_set 섭외 추가·상태 변경(name,date,part,status) / assign_del 섭외 삭제(name,date) / pass 그해 패스(name,year,text=사유) / unpass / exclude 명단 제외(name,text=사유) / unexclude / memo(name,text) / phone(name,text) / event_add 특별예배 일정 추가(date,newDate=끝날,text=이름) / event_del 일정 삭제(date,text=이름 일부).`;
+설교자 일정(주일·수요예배·금요성령예배)을 알려 주면 날마다 preach_set(date, name=설교자 또는 쥬빌리·행사 이름)으로 넣는다. 수요는 수요일, 금요는 금요일 날짜여야 한다.
+op 설명: preach_set 설교자 넣기(date,name) / hist_add 지난 기도 기록 추가(name,date,part) / hist_del 기록 삭제(name,date) / hist_move 기록 날짜·부 변경(name,date,newDate,newPart) / assign_set 섭외 추가·상태 변경(name,date,part,status) / assign_del 섭외 삭제(name,date) / pass 그해 패스(name,year,text=사유) / unpass / exclude 명단 제외(name,text=사유) / unexclude / memo(name,text) / phone(name,text) / event_add 특별예배 일정 추가(date,newDate=끝날,text=이름) / event_del 일정 삭제(date,text=이름 일부).`;
 
 async function askAi(q){
   const out=document.getElementById('aiOut'),key=aiKey();
-  if(!key){out.replaceChildren(el('div',{class:'msg err'},'설정 → AI에서 Gemini API 키를 먼저 넣어 주세요. aistudio.google.com 에서 무료로 발급받을 수 있습니다.'));return}
+  if(!key&&!parsePreachText(q)){out.replaceChildren(el('div',{class:'msg err'},'설정 → AI에서 Gemini API 키를 먼저 넣어 주세요. aistudio.google.com 에서 무료로 발급받을 수 있습니다.'));return}
+  const pp=parsePreachText(q);
+  if(pp){const plan=pp.map(x=>{const c={op:'preach_set',date:x.date,name:x.name,desc:''};const chk=aiCheck(c);return {...c,...chk,on:!chk.err}});
+    S.aiPlan=plan;renderAiOut(`설교자 일정 ${plan.length}건을 읽었습니다. 아래처럼 넣겠습니다. 확인하고 적용을 눌러 주세요. 그다음 빈 날은 마지막 순서 다음 차례로 다시 추천됩니다.`,plan);return}
   out.replaceChildren(el('div',{class:'note'},'AI가 전체 기록을 보는 중…'));
   const hist=S.aiHist.slice(-6).map(m=>({role:m.r,parts:[{text:m.t}]}));
   const base=(document.getElementById('aiDate')||{}).value;
@@ -1550,6 +1557,13 @@ function normDate(v,alt){for(const s of [v,alt]){if(!s)continue;const t=String(s
   if(m=t.match(/(?:^|[^\d])(\d{2})-(\d{2})-(\d{2})(?!\d)/))return `20${m[1]}-${m[2]}-${m[3]}`;
   if(m=t.match(/(\d{1,2})\s*[/월]\s*(\d{1,2})\s*일?/))return `${todayIso.slice(0,4)}-${m[1].padStart(2,'0')}-${m[2].padStart(2,'0')}`}
   return v}
+/* 채팅으로 온 설교 스케줄("김진규(12/2)", "12/9 박은성")은 AI 없이 바로 읽음 */
+function parsePreachText(q){if(!/설교|수요|금요|주일예배|쥬빌리/.test(q))return null;const out=[];const Y=+todayIso.slice(0,4);
+  const ymd=(mo,da,y)=>{let d=`${y||Y}-${String(mo).padStart(2,'0')}-${String(da).padStart(2,'0')}`;if(!y&&daysBetween(d,todayIso)>120)d=`${Y+1}${d.slice(4)}`;return d};
+  for(const raw of q.split(/\r?\n|,(?![^()]*\))/)){const l=raw.trim();let m;if(!l)continue;
+    if(m=l.match(/^[-*·•\d.\s]*([가-힣A-Za-z][가-힣A-Za-z ]*?)\s*(목사님?|선교사님?)?\s*[(（]\s*(?:(\d{4})[./-])?(\d{1,2})\s*[/.월]\s*(\d{1,2})\s*일?\s*(?:[(（]?[월화수목금토일]\)?)?\s*[)）]\s*$/))out.push({date:ymd(+m[4],+m[5],m[3]&&+m[3]),name:m[1].trim()});
+    else if(m=l.match(/^[-*·•\s]*(?:(\d{4})[./-])?(\d{1,2})\s*[/.월]\s*(\d{1,2})\s*일?\s*(?:[(（][월화수목금토일]\w*[)）])?\s*[-:·]?\s*([가-힣A-Za-z][가-힣A-Za-z ]*?)\s*(목사님?|선교사님?)?\s*$/))out.push({date:ymd(+m[2],+m[3],m[1]&&+m[1]),name:m[4].trim()})}
+  return out.length?out:null}
 const isoOk=d=>/^\d{4}-\d\d-\d\d$/.test(d||'')&&!isNaN(parse(d));
 /* 주일 1·2·3부 기록·섭외인데 날짜가 주일이 아니면 가장 가까운 주일(3일 안)로 바로잡음 */
 function sunFix(d){if(!isoOk(d)||parse(d).getDay()===0)return d;const dw=parse(d).getDay();const b=dw,f=7-dw;return Math.min(b,f)<=3?addDays(d,b<=f?-b:f):d}
@@ -1562,6 +1576,14 @@ function aiCheck(c){
   if(c.op==='hist_move'&&isoOk(c.newDate)&&sunSvc(c.newPart||'1')&&byName.has(c.name)){const nd=sunFix(c.newDate);if(nd!==c.newDate){fx.push(`${mdOf(c.newDate)}(${wdOf(c.newDate)}) → ${mdOf(nd)}(주일)`);c.newDate=nd}}
   if(fx.length)c.desc=(c.desc||c.op)+' · 요일 바로잡음: '+fx.join(', ');
   const need=(ok,msg)=>ok?null:msg;
+  if(c.op==='preach_set'){c.name=String(c.name||c.text||'').trim();if(!isoOk(c.date))return {err:'날짜를 알 수 없음'};
+    let dw=parse(c.date).getDay();const want=/금요/.test(c.desc||'')?5:/수요/.test(c.desc||'')?3:null;
+    if(want!=null&&dw!==want||!SVC[dw]){const tg=want??[3,5,0].sort((a,b)=>Math.min(Math.abs(a-dw),7-Math.abs(a-dw))-Math.min(Math.abs(b-dw),7-Math.abs(b-dw)))[0];
+      let best=null;for(let k=-3;k<=3;k++)if(parse(addDays(c.date,k)).getDay()===tg&&(best==null||Math.abs(k)<Math.abs(best)))best=k;
+      if(best){const nd=addDays(c.date,best);fx.push(`${mdOf(c.date)}(${wdOf(c.date)}) → ${mdOf(nd)}(${wdOf(nd)})`);c.date=nd;dw=parse(nd).getDay()}}
+    if(!SVC[dw])return {err:'주일·수요일·금요일이 아님'};if(!c.name)return {err:'이름 없음'};
+    const cur=(preachMap(c.date).get(c.date)||{});const was=cur.n&&cur.src!=='sug'&&cur.n!==c.name?` (원래 ${cur.n})`:'';
+    c.desc=`${mdOf(c.date)}(${wdOf(c.date)}) ${SVCN[SVC[dw]]} 설교 ${c.name}${was}`+(fx.length?' · 요일 바로잡음: '+fx.join(', '):'');return {err:null}}
   const e=['event_add','event_del'].includes(c.op)?(need(isoOk(c.date),'날짜를 알 수 없음')||need(c.op==='event_del'||c.text,'예배 이름 없음'))
     :need(nmExists(c.name)||(/^hist_/.test(c.op)&&isExtra(c.name)),'명단에 없는 이름')||(['hist_add','hist_del','hist_move','assign_set','assign_del'].includes(c.op)?need(isoOk(c.date),'날짜를 알 수 없음'):null)
     ||(c.op==='hist_move'?need(isoOk(c.newDate)||c.newPart,'바꿀 날짜·부 없음'):null)
@@ -1596,7 +1618,7 @@ function applyAiPlan(list,opt={}){
   const addH=(n,d,pt)=>{if(!nmExists(n)){setX(n,h=>[...h.filter(x=>x[0]!==d),[d,/^[123]$/.test(pt||'')?+pt:null]].sort((a,b)=>a[0]<b[0]?-1:1));return}const inSun=byName.has(n)&&/^[123]$/.test(pt||'');const k=keyOf(n);const col=inSun?D.people:(D.sp[k]?D.sp:D.people);if(!col[k])return;
     const p=col[k];col[k]={...p,h:[...(p.h||[]).filter(x=>x[0]!==d),[d,pt&&/^[123]$/.test(pt)?+pt:null]].sort((a,b)=>a[0]<b[0]?-1:1),hDel:(p.hDel||[]).filter(x=>x!==d),upd:t,u:t}};
   for(const c of list){
-    if(c.name&&nmExists(c.name))keepP(c.name);
+    if(c.name&&nmExists(c.name)&&c.op!=='preach_set')keepP(c.name);
     switch(c.op){
       case 'hist_add':addH(c.name,c.date,c.part);break;
       case 'hist_del':delH(c.name,c.date);break;
@@ -1617,6 +1639,7 @@ function applyAiPlan(list,opt={}){
       case 'unexclude':upd(c.name,p=>({...p,exclude:false}));break;
       case 'memo':upd(c.name,p=>({...p,memo:c.text||''}));break;
       case 'phone':upd(c.name,p=>({...p,phone:fmtPhone(c.text)}));break;
+      case 'preach_set':{undo.preach=undo.preach||{};D.preach=D.preach||{};if(!(c.date in undo.preach))undo.preach[c.date]=D.preach[c.date]?{...D.preach[c.date]}:null;D.preach[c.date]={id:c.date,n:c.name,u:t};break}
       case 'event_add':case 'event_del':{if(!('events' in undo))undo.events=D.meta.events??null;
         let L=parseEvents(D.meta.events||EV_TXT).list;
         if(c.op==='event_add')L=parseEvents(evText(L)+'\n'+c.date+(isoOk(c.newDate)&&c.newDate!==c.date?'~'+c.newDate:'')+' '+c.text).list;
@@ -1635,6 +1658,7 @@ function undoAi(r){const t=now();
     col[k]={...s,hDel:[...new Set([...(s.hDel||[]),...added])].filter(d=>!sd.has(d)),upd:t,u:t}}
   for(const [id,s] of Object.entries(r.undo.assigns||{}))D.assigns[id]=s?{...s,u:t}:{...D.assigns[id],x:1,u:t};
   if('extra' in r.undo){const m={...D.meta};if(r.undo.extra==null)delete m.extra;else m.extra=r.undo.extra;D.meta=m}
+  for(const [d,s] of Object.entries(r.undo.preach||{}))D.preach[d]=s?{...s,u:t}:{...(D.preach[d]||{id:d}),x:1,u:t};
   if('events' in r.undo){const m={...D.meta};if(r.undo.events==null)delete m.events;else m.events=r.undo.events;D.meta=m}
 }
 
