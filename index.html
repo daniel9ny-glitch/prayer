@@ -124,8 +124,8 @@ body.ai-open main{max-width:none}
 .ev.s{font-weight:700}
 .srow.evsun .dcell b{color:var(--sp)}
 .srow.evsun .dcell{background:color-mix(in srgb,var(--sp) 9%,transparent)}
-.srow.evsun .cell:not(.spc){background:color-mix(in srgb,var(--sp) 6%,transparent)}
-.srow.evsun .cell:not(.spc):hover{background:color-mix(in srgb,var(--sp) 12%,transparent)}
+.srow.evsun .cell:not(.nosp){background:color-mix(in srgb,var(--sp) 6%,transparent)}
+.srow.evsun .cell:not(.nosp):hover{background:color-mix(in srgb,var(--sp) 12%,transparent)}
 .srow.evsun.now .dcell{border-left-color:var(--sp)}
 .evbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--sp) 10%,transparent);margin-bottom:12px}
 .evbar b{color:var(--sp)}
@@ -458,7 +458,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
         <textarea id="evTxt" rows="14" spellcheck="false" aria-label="특별예배 일정"></textarea>
         <div class="row"><button class="btn primary small" id="evSave" type="button">저장</button><button class="btn small ghost" id="evReset" type="button">행사표 기본 목록으로</button><span class="msg" id="evMsg"></span></div>
       </div>
-      <p class="note shelp">한 줄에 하나씩 「날짜 예배명」. 여러 날은 2027-01-04~01-09 처럼 적습니다. 주일이 들어간 행사는 그 주일 1·2·3부를 장로·안수집사께 부탁드리는 날로 파랗게 표시합니다.</p>
+      <p class="note shelp">한 줄에 하나씩 「날짜 예배명」. 여러 날은 2027-01-04~01-09 처럼 적습니다. 주일이 들어간 행사는 그 주일 1·2·3부를 장로·안수집사께 부탁드리는 날로 파랗게 표시합니다. 줄 끝에 @2,3 을 붙이면 그 부만(예: 칸타타 2·3부), *2 를 붙이면 기도자 두 분 칸이 됩니다.</p>
     </div>
 
     <div class="spg" data-p="msg" data-t="문자 문구" hidden>
@@ -1110,19 +1110,19 @@ const EV_TXT=`2026-01-01~01-03 신년특별성회
 2026-03-22 선교주일
 2026-03-30~04-03 고난주간 예닮특새
 2026-04-03 고난주간 성찬예배
-2026-04-05 부활주일
+2026-04-05 부활주일 (칸타타) @2,3
 2026-05-17 다함께예배
 2026-06-05 늘 새롭게하소서
 2026-06-12 늘 새롭게하소서
 2026-06-19 늘 새롭게하소서
 2026-06-26 늘 새롭게하소서
-2026-09-20 제44차 테마예배
+2026-09-20 제44차 테마예배 @2,3
 2026-09-27 추석명절 연합예배
 2026-11-16~11-21 다니엘특새
 2026-11-22 추수감사주일
 2026-12-20 성탄주일
-2026-12-25 성탄절예배
-2026-12-31 송구영신예배
+2026-12-25 성탄절예배 (칸타타) @2,3
+2026-12-31 송구영신예배 *2
 2027-01-03 신년주일예배
 2027-01-04~01-09 신년특별새벽기도회
 2027-02-07 설명절감사예배
@@ -1130,19 +1130,19 @@ const EV_TXT=`2026-01-01~01-03 신년특별성회
 2027-03-12~03-14 창립40주년 말씀잔치
 2027-03-22~03-26 고난주간 예닮특새
 2027-03-26 고난주간 성찬예배
-2027-03-28 부활주일
+2027-03-28 부활주일 (칸타타) @2,3
 2027-04-04 선교주일
 2027-06-04 늘 새롭게하소서
 2027-06-11 늘 새롭게하소서
 2027-06-18 늘 새롭게하소서
 2027-06-25 늘 새롭게하소서
 2027-09-12 추석명절감사예배
-2027-09-26 테마예배
+2027-09-26 테마예배 @2,3
 2027-11-15~11-20 다니엘특새
 2027-11-21 추수감사주일
 2027-12-19 성탄감사주일
-2027-12-25 성탄절예배
-2027-12-31 송구영신예배`;
+2027-12-25 성탄절예배 (칸타타) @2,3
+2027-12-31 송구영신예배 *2`;
 const WD=['주일','월','화','수','목','금','토'];
 const wdOf=d=>WD[parse(d).getDay()];
 const mdOf=d=>`${+d.slice(5,7)}/${+d.slice(8)}`;
@@ -1154,9 +1154,11 @@ function parseEvents(txt){const out=[],bad=[];
     const p2=n=>String(n).padStart(2,'0');const d=`${m[1]}-${p2(m[2])}-${p2(m[3])}`;
     let e=d;if(m[6])e=`${m[4]||m[1]}-${p2(m[5]||m[2])}-${p2(m[6])}`;
     if(isNaN(parse(d))||isNaN(parse(e))||e<d){bad.push(line);continue}
-    out.push({d,e,n:m[7].trim()})}
+    let n=m[7].trim(),k=1;const km=n.match(/\s*(?:[*×xX]\s*(\d)|\((\d)명\))\s*$/);if(km){k=+(km[1]||km[2])||1;n=n.slice(0,km.index).trim()}
+    let pts=null;const pm=n.match(/\s*@\s*([123](?:\s*[,·]\s*[123])*)\s*$/);if(pm){pts=pm[1].split(/[,·]/).map(x=>x.trim());k=pts.length;n=n.slice(0,pm.index).trim()}
+    out.push({d,e,n,k,...(pts?{pts}:{})})}
   return {list:out.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0),bad}}
-const evText=list=>list.map(x=>x.d+(x.e!==x.d?'~'+(x.e.slice(0,4)===x.d.slice(0,4)?x.e.slice(5):x.e):'')+' '+x.n).join('\n');
+const evText=list=>list.map(x=>x.d+(x.e!==x.d?'~'+(x.e.slice(0,4)===x.d.slice(0,4)?x.e.slice(5):x.e):'')+' '+x.n+(x.pts?' @'+x.pts.join(','):x.k>1?' *'+x.k:'')).join('\n');
 let EVC=null,EVK='';
 function evList(){const src=(D.meta&&D.meta.events)||EV_TXT;if(src!==EVK){EVK=src;EVC=parseEvents(src).list}return EVC}
 const isSunEv=x=>x.d===x.e&&parse(x.d).getDay()===0;
@@ -1165,6 +1167,12 @@ function weekEv(sun){const to=addDays(sun,6);return evList().filter(x=>x.d<=to&&
 /* 주일 특별예배: 그 주일 하루짜리이거나, 여러 날 행사(말씀잔치 등)에 그 주일이 들어 있으면 */
 function sunEv(date){if(parse(date).getDay()!==0)return null;return evList().find(x=>isSunEv(x)&&x.d===date)||evList().find(x=>x.d<=date&&x.e>=date)||null}
 function evLabel(x){return x.d===x.e?`${mdOf(x.d)}(${wdOf(x.d)}) ${x.n}`:`${mdOf(x.d)}(${wdOf(x.d)})–${mdOf(x.e)}(${wdOf(x.e)}) ${x.n}`}
+/* 대표기도 인원: 행사표의 *2 표시, 그리고 예전 같은 날짜(월/일)에 기도한 장로·안수집사 수 중 큰 쪽 */
+function evSlots(x,d){if(x.pts)return x.pts.length;let k=x.k||1;const md=d.slice(4);const by={};
+  for(const p of SP)for(const [hd,pt] of p.h)if(!pt&&hd.slice(4)===md&&hd<d)by[hd]=(by[hd]||0)+1;
+  const evDay=evList().filter(y=>y.d<=d&&y.e>=d).length;if(evDay<=1)for(const v of Object.values(by))k=Math.max(k,v);return Math.min(k,4)}
+/* 1·2·3부 대신 칸을 나눠 보이는 주일: 다함께예배(한 번), 부를 정한 행사(@2,3: 부활주일 칸타타 등) */
+function slotSun(d){const x=sunEv(d);return !!x&&(/다함께/.test(x.n)||!!x.pts)}
 /* 섭외기록의 「예배」 칸 */
 function asgLabel(a){return a.kind==='sun'?a.part+'부':a.pt?`${a.pt}부 ${a.part||'특별예배'}`:a.part}
 
@@ -1423,7 +1431,7 @@ function titleOf(name){const p=byName.get(name),s=spByName.get(name);
   if(p&&(p.g||[]).includes('권사'))return '권사';if(p&&(p.g||[]).includes('목자'))return '목자';
   if(s){if(/장로/.test(s.rank||''))return '장로';if(/안수집사/.test(s.rank||''))return '안수집사';if(/집사/.test(s.rank||''))return '집사'}return (p&&p.g&&p.g[0])||''}
 const hourTxt=h=>h<12?'오전 '+h+'시':h===12?'낮 12시':'오후 '+(h-12)+'시';
-const josaIGa=w=>{const c=String(w).trim().slice(-1).charCodeAt(0);return c>=0xAC00&&c<=0xD7A3&&(c-0xAC00)%28?'이':'가'};
+const josaIGa=w=>{const c=String(w).replace(/\s*\([^)]*\)\s*$/,'').trim().slice(-1).charCodeAt(0);return c>=0xAC00&&c<=0xD7A3&&(c-0xAC00)%28?'이':'가'};
 function spTitle(name){const s=spByName.get(name);if(s){if(/장로/.test(s.rank||''))return '장로';if(/안수집사/.test(s.rank||''))return '안수집사'}return titleOf(name)}
 function fillTpl(k,a){const m=+a.date.slice(5,7),d=+a.date.slice(8),t=a.kind==='sp'?spTitle(a.name):titleOf(a.name);const sun=a.kind==='sun'||!!a.pt;const pt=a.kind==='sun'?a.part:a.pt;const h=sun?PART_TIME[+pt]:null;const evn=a.kind==='sp'?(a.part||'특별예배'):'';
   const v={'이름':a.name,'호칭':t,'월일':`${m}/${d}`,'예배명':evn||'특별예배','예배':sun?(k==='inviteSp'?'':(evn?evn+' ':''))+`${pt}부 ${h}시 예배`:evn,'날짜시간':sun?(evn?`${m}월 ${d}일 ${evn} ${hourTxt(h)} ${pt}부`:`${m}월 ${d}일 ${hourTxt(h)} 주일 ${pt}부`):`${m}월 ${d}일 ${evn}`};
@@ -1489,7 +1497,7 @@ function sundays(){const out=[];let d=nextSunday(S.start);for(let i=0;i<WEEKS;i+
 function cellInfo(date,part){
   const xl=SUN.filter(p=>p.h.some(([d,pt])=>d===date&&pt===part)).map(p=>({name:p.n,kind:'xl'}));
   const xn=new Set(xl.map(x=>x.name));const el2=SP.filter(p=>!xn.has(p.n)&&p.h.some(([d,pt])=>d===date&&pt===part)).map(p=>({name:p.n,kind:'elder'}));
-  const as=[...S.assigns.values()].filter(a=>a.date===date&&(a.kind==='sun'?+a.part===part:+a.pt===part)).sort((a,b)=>(a.status==='고사')-(b.status==='고사'));
+  const as=[...S.assigns.values()].filter(a=>a.date===date&&(a.kind==='sun'?+a.part===part:+a.pt===part&&!slotSun(date))).sort((a,b)=>(a.status==='고사')-(b.status==='고사'));
   const names=new Set([...xl,...el2].map(x=>x.name));
   const items=[...xl,...el2,...as.filter(a=>!(names.has(a.name)&&a.status==='확정')).map(a=>({name:a.name,kind:'as',a}))];
   const filled=xl.length||el2.length||as.some(a=>a.status==='확정');const pending=as.some(a=>a.status==='연락중');
@@ -1498,7 +1506,7 @@ function cellInfo(date,part){
 function weekSp(date){ // 그 주(월~일) 특별예배
   const from=addDays(date,-6);const out=[];
   for(const p of SP)for(const [d,pt] of p.h)if(d>=from&&d<=date&&!pt)out.push({d,name:p.n,kind:'xl'});
-  for(const a of S.assigns.values())if(a.kind==='sp'&&!a.pt&&a.date>=from&&a.date<=date)out.push({d:a.date,name:a.name,kind:'as',a});
+  for(const a of S.assigns.values())if(a.kind==='sp'&&!(a.pt&&parse(a.date).getDay()===0&&!slotSun(a.date))&&a.date>=from&&a.date<=date)out.push({d:a.date,name:a.name,kind:'as',a});
   return out.sort((a,b)=>a.d<b.d?-1:1);
 }
 function chip(it,date,part){
@@ -1526,19 +1534,24 @@ function renderGrid(){
   for(const {d,sun} of all){
     const yr=d.slice(0,4);if(prevY&&yr!==prevY)box.append(el('div',{class:'yrow'},yr+'년'));prevY=yr;
     const past=d<todayIso;
-    const se=sun?sunEv(d):null;const together=se&&/다함께/.test(se.n);
+    const se=sun?sunEv(d):null;const together=slotSun(d);
     if(!sun||together){ /* 주중 특별예배·다함께예배 줄: 날짜 + 예배마다 한 칸 (예전 기록: 하루에 예배 하나당 대표기도 한 분) */
       const evs=sun?[se]:dayRows.get(d);const nm=evs.map(x=>x.n).join(' · ')||'특별예배';
       const row=el('div',{class:'srow wkrow evsun'+(past?' past':'')+(d===thisSun?' now':'')});
       row.append(el('button',{class:'dcell',type:'button',title:nm,onclick:()=>openPanel({type:'sp',date:d})},el('b',null,mdOf(d),el('span',{class:'wd'},`(${wdOf(d)})`)),d===thisSun?el('small',null,'이번 주'):null,el('span',{class:'evs'},...(evs.length?evs:[{n:'특별예배'}]).map(x=>el('span',{class:'ev s'},x.n)))));
-      const items=[...SP.filter(p=>p.h.some(([x,pt])=>x===d&&(together||!pt))).map(p=>({d,name:p.n,kind:'xl'})),...[...S.assigns.values()].filter(a=>a.kind==='sp'&&!a.pt&&a.date===d).map(a=>({d,name:a.name,kind:'as',a}))];
-      const slots=(evs.length?evs:[{n:'특별예배'}]).map(x=>({x,items:[]}));
-      for(const it of items){const s=it.a&&slots.find(z=>z.x.n===it.a.part)||slots.find(z=>!z.items.length)||slots[slots.length-1];s.items.push(it)}
+      const hp=(p)=>{const h=p.h.find(([x])=>x===d);return h&&h[1]?String(h[1]):null};
+      const items=[...SP.filter(p=>p.h.some(([x,pt])=>x===d&&(together||!pt))).map(p=>({d,name:p.n,kind:'xl',pt:hp(p)})),
+        ...(together?SUN.filter(p=>!spByName.has(p.n)&&p.h.some(([x])=>x===d)).map(p=>({d,name:p.n,kind:'xl',pt:hp(p)})):[]),
+        ...[...S.assigns.values()].filter(a=>a.date===d&&(a.kind==='sp'||together)).map(a=>({d,name:a.name,kind:'as',a,pt:a.kind==='sun'?a.part:a.pt||null}))];
+      const slots=[];for(const x of (evs.length?evs:[{n:'특별예배'}])){const k=x.d?evSlots(x,d):1;for(let i=0;i<k;i++)slots.push({x,i,k,pt:x.pts?x.pts[i]:null,items:[]})}
+      while(slots.length<Math.min(items.filter(it=>!(it.a&&it.a.status==='고사')).length,4)){const l=slots[slots.length-1];slots.forEach(z=>{if(z.x===l.x)z.k++});slots.push({x:l.x,i:l.i+1,k:l.k,items:[],extra:true})}
+      for(const it of items){const s=it.pt&&slots.find(z=>z.pt===it.pt&&(!it.a||it.a.kind==='sun'||z.x.n===it.a.part))||it.pt&&slots.find(z=>z.extra&&!z.items.length&&(z.pt=it.pt))||it.a&&slots.find(z=>z.x.n===it.a.part&&!z.items.length)||slots.find(z=>!z.items.length)||(it.a&&slots.find(z=>z.x.n===it.a.part))||slots[slots.length-1];s.items.push(it)}
+      if(slots.every(z=>z.pt))slots.sort((p,q)=>p.pt-q.pt);
       const wrap=el('div',{class:'wkcell'+(slots.length>1?' multi':'')});
       for(const s of slots){const nm1=s.x.n;
-        const td=el('div',{class:'cell',tabindex:0,role:'button','aria-label':`${d} ${nm1} ${s.items.map(i=>i.name).join(',')||'비어 있음'}`,onclick:()=>openPanel({type:'sp',date:d,ev:nm1}),onkeydown:e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openPanel({type:'sp',date:d,ev:nm1})}}});
-        if(slots.length>1)td.append(el('small',{class:'slot'},nm1));
-        if(s.items.length)s.items.forEach(it=>{const c=chip(it,d,null);c.onclick=e=>{e.stopPropagation();it.kind==='as'?openPanel({type:'sp',date:d,ev:nm1}):openPanel({type:'person',name:it.name})};td.append(c)});
+        const td=el('div',{class:'cell',tabindex:0,role:'button','aria-label':`${d} ${nm1} ${s.items.map(i=>i.name).join(',')||'비어 있음'}`,onclick:()=>openPanel({type:'sp',date:d,ev:nm1,pt:s.pt}),onkeydown:e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openPanel({type:'sp',date:d,ev:nm1,pt:s.pt})}}});
+        if(slots.length>1)td.append(el('small',{class:'slot'},(evs.length>1?nm1+' ':'')+(s.pt?s.pt+'부 '+PART_TIME[+s.pt]+'시':s.k>1?(evs.length>1?'':'기도 ')+(s.i+1):'')));
+        if(s.items.length)s.items.forEach(it=>{const c=chip(it,d,null);c.onclick=e=>{e.stopPropagation();it.kind==='as'?openPanel({type:'sp',date:d,ev:nm1,pt:s.pt}):openPanel({type:'person',name:it.name})};td.append(c)});
         else td.append(el('span',{class:'empty'},past?'—':'+'));
         wrap.append(td)}
       row.append(wrap);box.append(row);continue;
@@ -1550,7 +1563,7 @@ function renderGrid(){
     for(const part of [1,2,3]){
       const c=cellInfo(d,part);if(!c.items.length&&loose.length){c.items.push({name:loose.shift(),kind:'elder',nopart:true});c.state='ok'}
       if(!past){if(c.state==='ok')ok++;else if(c.state==='wait')wait++;else none++}
-      const td=el('div',{class:'cell s-'+c.state,tabindex:0,role:'button','aria-label':`${d} ${part}부 ${c.items.map(i=>i.name).join(',')||'비어 있음'}`,
+      const td=el('div',{class:'cell s-'+c.state+(se&&se.pts&&!se.pts.includes(String(part))?' nosp':''),tabindex:0,role:'button','aria-label':`${d} ${part}부 ${c.items.map(i=>i.name).join(',')||'비어 있음'}`,
         onclick:()=>openPanel({type:'cell',date:d,part}),onkeydown:e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openPanel({type:'cell',date:d,part})}}});
       if(c.items.length)c.items.forEach(it=>td.append(chip(it,d,part)));
       else td.append(el('span',{class:'empty'},past?'—':'+'));
@@ -1617,7 +1630,7 @@ function filterList(){ /* 검색은 목록만 숨기고 보여서, 입력칸을 
 }
 function renderCellPanel(P){
   const {date,part}=P;const Y=+date.slice(0,4);const c=cellInfo(date,part);const dd=parse(date);
-  const ev=sunEv(date);const elderMode=!!ev&&!S.evSun;
+  const ev0=sunEv(date);const ev=ev0&&(!ev0.pts||ev0.pts.includes(String(part)))?ev0:null;const elderMode=!!ev&&!S.evSun;
   const body=[];
   if(ev)body.push(el('div',{class:'evbar'},el('div',null,el('b',null,evLabel(ev)),el('div',{class:'note'},'특별예배 주일이라 장로·안수집사께 부탁드립니다')),
     el('div',{class:'seg'},el('button',{type:'button',class:elderMode?'on':'',onclick:()=>{S.evSun=false;renderPanel()}},'장로·안수집사'),el('button',{type:'button',class:elderMode?'':'on',onclick:()=>{S.evSun=true;renderPanel()}},'목자·권사'))));
@@ -1698,17 +1711,17 @@ function renderSpPanel(P){
   const dayEv=evList().filter(x=>x.d<=date&&x.e>=date&&(!isSunEv(x)||/다함께/.test(x.n)));if(!S.ev&&P.ev)S.ev=P.ev;if(!S.ev&&dayEv.length)S.ev=dayEv[0].n;
   const evIn=el('input',{id:'spEv',placeholder:'예배명 (예: 성탄예배, 특새 1일차)',value:S.ev||'',oninput:e=>{S.ev=e.target.value}});
   const wk=weekEv(addDays(date,-parse(date).getDay())).filter(x=>!isSunEv(x));
-  const as=[...S.assigns.values()].filter(a=>a.kind==='sp'&&!a.pt&&a.date===date);
+  const as=[...S.assigns.values()].filter(a=>a.kind==='sp'&&!(a.pt&&parse(a.date).getDay()===0&&!slotSun(a.date))&&a.date===date);
   const xl=SP.filter(p=>p.h.some(([d,pt])=>d===date&&!pt));
   const cur=el('div',{class:'sec'},el('div',{class:'sec-t'},'이 날 특별예배'));
   xl.forEach(p=>cur.append(el('div',{class:'assn fixed'},el('div',{class:'row'},el('div',null,el('button',{class:'pname',onclick:()=>openPanel({type:'person',name:p.n,back:P})},p.n),' ',pill('엑셀 기록','acc'))))));
-  as.forEach(a=>cur.append(el('div',null,el('div',{class:'note',style:'margin:4px 0'},a.part||'특별예배'),assnCard(a))));
+  as.forEach(a=>cur.append(el('div',null,el('div',{class:'note',style:'margin:4px 0'},asgLabel(a)),assnCard(a))));
   if(!xl.length&&!as.length)cur.append(el('div',{class:'note'},'아직 없습니다. 예배명을 적고 아래 후보에서 "섭외"를 누르세요.'));
   const taken=new Set([...as.filter(a=>a.status!=='고사').map(a=>a.name),...xl.map(p=>p.n)]);
   const rows=spCands(date,taken);
   const list=el('div',{class:'clist'});
-  rows.forEach(r=>list.append(spCandRow(r,date,P,()=>{saveAssign(null,{kind:'sp',date:S.panel.date,part:S.ev||'특별예배',name:r.p.n,status:'연락중',memo:''});flash(r.p.n+' 님을 연락중으로 기록했습니다','ok')})));
-  panelShell('특별예배 대표기도',`${dd.getMonth()+1}월 ${dd.getDate()}일 · 장로·안수집사 중 최근 1년 횟수가 적은 분부터`,[
+  rows.forEach(r=>list.append(spCandRow(r,date,P,()=>{saveAssign(null,{kind:'sp',date:S.panel.date,part:S.ev||'특별예배',...(P.pt&&S.panel.date===P.date?{pt:String(P.pt)}:{}),name:r.p.n,status:'연락중',memo:''});flash(r.p.n+' 님을 연락중으로 기록했습니다','ok')})));
+  panelShell('특별예배 대표기도',`${dd.getMonth()+1}월 ${dd.getDate()}일${P.pt&&date===P.date?' '+P.pt+'부 '+PART_TIME[+P.pt]+'시':''} · 장로·안수집사 중 최근 1년 횟수가 적은 분부터`,[
     wk.length?el('div',{class:'evpick'},...wk.map(x=>el('button',{type:'button',class:'evchip'+(x.d<=date&&x.e>=date?' on':''),onclick:()=>{S.ev=x.n;S.panel={...P,date:x.d};renderPanel()}},evLabel(x)))):null,
     el('div',{class:'ptools'},dateIn,evIn),cur,
     el('div',{class:'sec'},el('div',{class:'sec-t',style:'display:flex;justify-content:space-between;gap:8px'},'후보 '+rows.length+'명',
