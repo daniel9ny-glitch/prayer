@@ -382,9 +382,9 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
   <main>
     <section id="tab-grid">
       <div class="gnav">
-        <button class="ib" id="prevW" type="button" title="이전 주" aria-label="이전 주"><svg class="i"><use href="#i-l"/></svg></button>
+        <button class="ib" id="prevW" type="button" title="이전 2달" aria-label="이전 2달"><svg class="i"><use href="#i-l"/></svg></button>
         <button class="range" id="rangeB" type="button" title="날짜를 골라 이동"><span id="rangeLbl"></span><input type="date" id="jumpD" tabindex="-1" aria-label="이동할 날짜"></button>
-        <button class="ib" id="nextW" type="button" title="다음 주" aria-label="다음 주"><svg class="i"><use href="#i-r"/></svg></button>
+        <button class="ib" id="nextW" type="button" title="다음 2달" aria-label="다음 2달"><svg class="i"><use href="#i-r"/></svg></button>
         <button class="ib" id="todayB" type="button" title="이번 주로" aria-label="이번 주로"><svg class="i"><use href="#i-today"/></svg></button>
       </div>
       <div class="gsum" id="sumLbl"></div>
@@ -1488,7 +1488,7 @@ async function pickContactsBulk(){try{const r=await navigator.contacts.select(['
 
 /* ---------- 일정표 화면 ---------- */
 const WEEKS=9;
-S.start=(()=>{const s=LS.get('pr-start');return s&&/^\d{4}-\d\d-\d\d$/.test(s)?s:addDays(nextSunday(todayIso),-7)})();
+S.start=nextSunday(todayIso); /* 열 때마다 다가올 주일이 맨 위 */
 S.panel=null; // {type:'cell',date,part} | {type:'sp',date} | {type:'person',name,back}
 S.tab=LS.get('pr-tab')==='roster'?'roster':'grid';
 S.showCaution=false;S.q='';
@@ -1810,10 +1810,10 @@ function render(){
   document.getElementById('srcline').textContent=D.meta&&D.meta.src?'불러온 파일: '+D.meta.src:'';
 }
 function shift(n){S.start=addDays(S.start,n*7);LS.set('pr-start',S.start);render()}
-document.getElementById('prevW').onclick=()=>shift(-1);document.getElementById('nextW').onclick=()=>shift(1);
+document.getElementById('prevW').onclick=()=>shift(-WEEKS);document.getElementById('nextW').onclick=()=>shift(WEEKS); /* 한 번에 9주(약 2달)씩 */
 {const jd=document.getElementById('jumpD');document.getElementById('rangeB').onclick=()=>{jd.value=S.start;try{jd.showPicker()}catch(e){jd.focus();jd.click()}};
-  jd.onchange=()=>{if(jd.value){S.start=addDays(nextSunday(jd.value),-7);LS.set('pr-start',S.start);render()}}}
-document.getElementById('todayB').onclick=()=>{S.start=addDays(nextSunday(todayIso),-7);LS.set('pr-start',S.start);render()};
+  jd.onchange=()=>{if(jd.value){S.start=nextSunday(jd.value);LS.set('pr-start',S.start);render()}}}
+document.getElementById('todayB').onclick=()=>{S.start=nextSunday(todayIso);LS.set('pr-start',S.start);render()};
 document.getElementById('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.tab=b.dataset.tab;LS.set('pr-tab',S.tab);render()});
 ['rq','rf','rg'].forEach(id=>document.getElementById(id).addEventListener('input',render));
 
