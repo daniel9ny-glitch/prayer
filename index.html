@@ -652,9 +652,22 @@ let SUN=[],SP=[],byName=new Map(),spByName=new Map();
 function rebuild(){
   SUN=Object.values(D.people).filter(p=>!p.x).sort((a,b)=>(a.o??0)-(b.o??0));
   SP=Object.values(D.sp).filter(p=>!p.x).sort((a,b)=>(a.o??0)-(b.o??0));
+  cleanHists();
   byName=new Map(SUN.map(p=>[p.n,p]));spByName=new Map(SP.map(p=>[p.n,p]));
   S.assigns=new Map(Object.values(D.assigns).filter(a=>!a.x).map(a=>[a.id,a]));
 }
+/* 엑셀에 남은 일정 변경 흔적 정리: 같은 분이 짧은 사이에 두 번 적혀 있으면 실제 기도한 날만 남김
+   ① 주일 기록인데 주일이 아닌 날짜이고 7일 안에 주일 기록이 있으면 → 오타로 보고 뺌
+   ② 14일 안에 주일 두 번 → 그 칸에 다른 분도 적힌 쪽을 빼고, 둘 다 아니면 앞의 날짜를 뺌 (나중 날짜로 옮긴 것) */
+function cleanHists(){const occ=new Map();const key=(d,pt)=>d+'|'+pt;
+  for(const p of SUN)for(const [d,pt] of p.h){const k=key(d,pt);occ.set(k,(occ.get(k)||0)+1)}
+  for(const p of SUN){if(!p.h||p.h.length<2)continue;const h=p.h.slice().sort((a,b)=>a[0]<b[0]?-1:1);const drop=new Set();
+    const isSun=d=>parse(d).getDay()===0;
+    for(const x of h)if(!isSun(x[0])&&h.some(y=>y!==x&&isSun(y[0])&&Math.abs(daysBetween(x[0],y[0]))<=7))drop.add(x);
+    const S2=h.filter(x=>!drop.has(x)&&isSun(x[0]));
+    for(let i=0;i+1<S2.length;i++){const a=S2[i],b=S2[i+1];if(daysBetween(a[0],b[0])>14)continue;
+      const ca=(occ.get(key(a[0],a[1]))||0)>1,cb=(occ.get(key(b[0],b[1]))||0)>1;drop.add(cb&&!ca?b:a)}
+    if(drop.size){p.h=h.filter(x=>!drop.has(x));p.hClean=[...(p.hClean||[]),...[...drop].map(x=>x[0])].filter((v,i,a)=>a.indexOf(v)===i)}}}
 let persistT=0;
 function persist(){LS.set('pr-db',JSON.stringify(D))}
 function changed(){D.mod=Math.max(now(),(D.mod||0)+1);rebuild();render();clearTimeout(persistT);persistT=setTimeout(persist,200);schedSync()}
@@ -671,7 +684,7 @@ function savePerson(name,data){
 function flash(msg,kind){const b=document.getElementById('dbBanner');b.hidden=true;void b.offsetWidth;b.hidden=false;b.className='toast'+(kind==='err'?' err':'');b.textContent=msg;clearTimeout(flash.t);flash.t=setTimeout(()=>{b.hidden=true},kind==='err'?7000:4000)}
 
 /* ---------- 병합 (항목 단위, 늘메모 방식) ---------- */
-function mergeH(a,b){const m=new Map();for(const h of [...(a||[]),...(b||[])])if(!m.has(h[0]))m.set(h[0],h);return [...m.values()].sort((x,y)=>x[0]<y[0]?-1:1)}
+function mergeH(a,b){const m=new Map();for(const h of [...(a||[]),...(b||[])])if(!m.has(h[0])||(!m.get(h[0])[1]&&h[1]))m.set(h[0],h);return [...m.values()].sort((x,y)=>x[0]<y[0]?-1:1)}
 function mergeCol(A,B,withH){const out={};for(const id of new Set([...Object.keys(A||{}),...Object.keys(B||{})])){const a=A[id],b=B[id];
   if(!a){out[id]=b;continue}if(!b){out[id]=a;continue}
   const w=(a.u||0)>=(b.u||0)?a:b;out[id]=withH?{...w,h:mergeH(a.h,b.h)}:w}return out}
@@ -1169,7 +1182,7 @@ function sunEv(date){if(parse(date).getDay()!==0)return null;return evList().fin
 function evLabel(x){return x.d===x.e?`${mdOf(x.d)}(${wdOf(x.d)}) ${x.n}`:`${mdOf(x.d)}(${wdOf(x.d)})–${mdOf(x.e)}(${wdOf(x.e)}) ${x.n}`}
 /* 대표기도 인원: 행사표의 *2 표시, 그리고 예전 같은 날짜(월/일)에 기도한 장로·안수집사 수 중 큰 쪽 */
 function evSlots(x,d){if(x.pts)return x.pts.length;let k=x.k||1;const md=d.slice(4);const by={};
-  for(const p of SP)for(const [hd,pt] of p.h)if(!pt&&hd.slice(4)===md&&hd<d)by[hd]=(by[hd]||0)+1;
+  for(const p of SP)for(const [hd,pt] of p.h)if(!pt&&hd.slice(4)===md&&hd<d&&parse(hd).getDay()!==0)by[hd]=(by[hd]||0)+1;
   const evDay=evList().filter(y=>y.d<=d&&y.e>=d).length;if(evDay<=1)for(const v of Object.values(by))k=Math.max(k,v);return Math.min(k,4)}
 /* 1·2·3부 대신 칸을 나눠 보이는 주일: 다함께예배(한 번), 부를 정한 행사(@2,3: 부활주일 칸타타 등) */
 function slotSun(d){const x=sunEv(d);return !!x&&(/다함께/.test(x.n)||!!x.pts)}
