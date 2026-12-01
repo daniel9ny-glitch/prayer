@@ -253,7 +253,33 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
 
 /* AI: 넓은 화면은 옆 창, 세로 화면은 아래 창 */
 .aipanel{position:fixed;z-index:15;background:var(--panel);display:flex;flex-direction:column;overflow:hidden;box-shadow:var(--shadow)}
-.aipanel .dlg{overflow-y:auto;flex:1;gap:12px}
+.aipanel .dlg{overflow:hidden;flex:1;gap:10px;display:flex;flex-direction:column;min-height:0}
+.aiscroll{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:10px;margin:0 -12px;padding:4px 12px}
+.ailog{display:flex;flex-direction:column;gap:12px}
+.ailog[hidden],#aiOut[hidden]{display:none}
+.cm{display:flex;flex-direction:column;max-width:92%}
+.cm.u{align-self:flex-end;align-items:flex-end}
+.cm.a{align-self:flex-start;align-items:flex-start;max-width:100%;width:100%}
+.cm .bub{white-space:pre-wrap;line-height:1.65;font-size:14.5px;padding:10px 14px;border-radius:16px;word-break:break-word}
+.cm.u .bub{background:var(--accent);color:var(--accent-fg);border-bottom-right-radius:5px}
+.cm.a .bub{background:var(--sunk);border-bottom-left-radius:5px}
+.cm .bub.err{color:var(--danger)}
+.cm .bub.wait{color:var(--fg2)}
+.dots{display:inline-flex;gap:3px;vertical-align:middle}.dots i{width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.4;animation:dt 1s infinite}.dots i:nth-child(2){animation-delay:.2s}.dots i:nth-child(3){animation-delay:.4s}
+@keyframes dt{50%{opacity:1}}
+.cplan{width:100%;margin-top:8px;padding:10px 12px;border:1.5px solid var(--line2);border-radius:12px;display:flex;flex-direction:column;gap:8px}
+.cplan .row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.cpy{font-size:11.5px;color:var(--fg2);padding:4px 6px;margin-top:2px}
+.chatempty{margin:auto 0;padding:24px 8px;text-align:center;display:flex;flex-direction:column;gap:8px}
+.chatempty b{font-size:16px}
+.aibar{display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--line2);margin:0 -12px;padding:10px 12px calc(10px + env(safe-area-inset-bottom))}
+.aibar .qs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}.aibar .qs::-webkit-scrollbar{display:none}
+.aibar .qs button{flex:0 0 auto}
+.aibar .aiopts{display:flex;align-items:center;gap:8px}.aibar .aiopts input{flex:1;min-width:0;height:34px}
+#askBox{display:flex;flex-direction:column;gap:8px}#askBox[hidden]{display:none}
+.aiin{display:flex;gap:8px;align-items:flex-end}
+.aiin textarea{flex:1;min-height:44px;max-height:140px;resize:none;border-radius:22px;padding:11px 16px;line-height:1.4;font-size:15px}
+.aiin .btn{height:44px;border-radius:22px;padding:0 16px}
 .aipanel .dh{margin:0 -12px}
 .qs{display:flex;gap:6px;flex-wrap:wrap}
 .qs button{height:30px;padding:0 12px;border-radius:15px;border:1px solid var(--line);font-size:12.5px;color:var(--fg2)}
@@ -270,7 +296,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
   body.ai-open.ai-right .tabs{margin-left:14px}
 }
 @media not all and (min-width:900px) and (min-aspect-ratio:1/1){
-  .aipanel{left:0;right:0;bottom:0;max-height:62vh;border-radius:18px 18px 0 0;border-top:1px solid var(--line2)}
+  .aipanel{left:0;right:0;bottom:0;height:80dvh;max-height:80dvh;border-radius:18px 18px 0 0;border-top:1px solid var(--line2)}
   body.ai-open main{padding-bottom:64vh}
   #aiSide{display:none}
 }
@@ -556,26 +582,30 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
   <div class="dlg">
     <div class="dh"><div class="tt" style="padding-left:12px"><h3>AI에게 묻기</h3></div><button class="ib" id="aiSide" type="button" title="왼쪽·오른쪽 바꾸기" aria-label="왼쪽·오른쪽 바꾸기"><svg class="i"><use href="#i-swap"/></svg></button><button class="ib" id="aiX" type="button" title="닫기" aria-label="닫기"><svg class="i"><use href="#i-x"/></svg></button></div>
     <div class="seg" id="aiSeg"><button type="button" data-m="ask" class="on">묻기·고치기</button><button type="button" data-m="up">기도 데이터 업데이트</button></div>
-    <div id="askBox" style="display:flex;flex-direction:column;gap:12px">
-    <div class="aiopts"><label class="note" for="aiDate" style="white-space:nowrap">참고 날짜</label><input type="date" id="aiDate" aria-label="참고 날짜"></div>
-    <div class="qs">
-      <button type="button" data-q="참고 날짜 주일 1·2·3부에 세울 사람을 한 명씩 추천하고, 각각 왜 그 부에 맞는지 알려 줘.">1·2·3부 추천</button>
-      <button type="button" data-q="앞으로 4주 동안 1·2·3부 순서를 짜 줘. 같은 사람이 두 번 들어가지 않게 해 줘.">4주 순서 짜기</button>
-      <button type="button" data-q="추천 1순위 세 분께 보낼 정중한 대표기도 부탁 문자를 각각 짧게 써 줘. 날짜와 몇 부인지 넣어 줘.">섭외 문자 초안</button>
-      <button type="button" data-q="특이사항 때문에 연락 전에 확인해야 할 분들을 정리해 줘.">확인 필요한 분</button>
-      <button type="button" data-q="올해 아직 기도하지 않은 목자·권사가 몇 명인지, 목장별로 정리해 줘.">올해 안 한 분</button>
-      <button type="button" data-q="기록에 이상한 점(같은 날 같은 부에 두 명, 한 사람이 짧은 사이에 두 번 등)이 있는지 찾아 줘.">기록 점검</button>
+    <div class="aiscroll">
+      <div id="upBox" hidden style="display:flex;flex-direction:column;gap:10px">
+        <div class="aiopts"><select id="upYear" aria-label="업데이트 연도"></select><button class="btn" type="button" id="upAttach"><svg class="i" style="width:18px;height:18px"><use href="#i-clip"/></svg>파일 첨부</button></div>
+        <div class="note">목장별 목자 <b>전체 명단</b>을 엑셀·사진·PDF로 첨부하면 지금 명단과 비교합니다. 권사는 "신임 권사 ○○○", "○○○ 권사 은퇴"처럼 적어 주세요. 변경안을 확인하고 반영해야 바뀝니다.</div>
+        <div class="fchips" id="upFiles"></div>
+        <input type="file" id="upFile" accept=".xlsx,.xls,.csv,image/*,.pdf,application/pdf" multiple hidden>
+      </div>
+      <div id="aiLog" class="ailog" aria-live="polite"></div>
+      <div id="aiOut"></div>
     </div>
+    <div class="aibar">
+      <div id="askBox">
+        <div class="qs">
+          <button type="button" data-q="참고 날짜 주일 1·2·3부에 세울 사람을 한 명씩 추천하고, 각각 왜 그 부에 맞는지 알려 줘.">1·2·3부 추천</button>
+          <button type="button" data-q="앞으로 4주 동안 1·2·3부 순서를 짜 줘. 같은 사람이 두 번 들어가지 않게 해 줘.">4주 순서 짜기</button>
+          <button type="button" data-q="추천 1순위 세 분께 보낼 정중한 대표기도 부탁 문자를 각각 짧게 써 줘. 날짜와 몇 부인지 넣어 줘.">섭외 문자 초안</button>
+          <button type="button" data-q="특이사항 때문에 연락 전에 확인해야 할 분들을 정리해 줘.">확인 필요한 분</button>
+          <button type="button" data-q="올해 아직 기도하지 않은 목자·권사가 몇 명인지, 목장별로 정리해 줘.">올해 안 한 분</button>
+          <button type="button" data-q="기록에 이상한 점(같은 날 같은 부에 두 명, 한 사람이 짧은 사이에 두 번 등)이 있는지 찾아 줘.">기록 점검</button>
+        </div>
+        <div class="aiopts"><label class="note" for="aiDate" style="white-space:nowrap">참고 날짜</label><input type="date" id="aiDate" aria-label="참고 날짜"><button class="btn small ghost" id="aiNew" type="button">새 대화</button></div>
+      </div>
+      <div class="aiin"><textarea id="aiQ" rows="1" placeholder="메시지 입력"></textarea><button class="btn primary" id="aiGo" type="button" aria-label="보내기">보내기</button></div>
     </div>
-    <div id="upBox" hidden style="display:flex;flex-direction:column;gap:10px">
-      <div class="aiopts"><select id="upYear" aria-label="업데이트 연도"></select><button class="btn" type="button" id="upAttach"><svg class="i" style="width:18px;height:18px"><use href="#i-clip"/></svg>파일 첨부</button></div>
-      <div class="note">목장별 목자 <b>전체 명단</b>을 엑셀·사진·PDF로 첨부하면 지금 명단과 비교합니다. 권사는 "신임 권사 ○○○", "○○○ 권사 은퇴"처럼 적어 주세요. 변경안을 확인하고 반영해야 바뀝니다.</div>
-      <div class="fchips" id="upFiles"></div>
-      <input type="file" id="upFile" accept=".xlsx,.xls,.csv,image/*,.pdf,application/pdf" multiple hidden>
-    </div>
-    <textarea id="aiQ" placeholder="묻거나 고칠 것을 적어 주세요. 예: 김봉수 장로님 언제 기도하셨어? / 홍길동 2026-03-08 기록 2부로 바꿔 줘"></textarea>
-    <div style="display:flex;justify-content:flex-end"><button class="btn primary" id="aiGo" type="button">묻기</button></div>
-    <div id="aiOut"></div>
   </div>
 </aside>
 
@@ -1472,10 +1502,10 @@ function renderPlan(){
 function renderFiles(){const b=document.getElementById('upFiles');if(!b)return;b.replaceChildren(...S.upFiles.map((f,i)=>el('span',{class:'fchip'},f.name,el('button',{type:'button','aria-label':f.name+' 빼기',onclick:()=>{S.upFiles.splice(i,1);renderFiles()}},'×'))))}
 function aiModeSet(m){S.aiMode=m;LS.set('pr-aimode',m);const up=m==='up';
   document.querySelectorAll('#aiSeg button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));
-  document.getElementById('askBox').hidden=up;document.getElementById('upBox').hidden=!up;
-  document.getElementById('aiQ').placeholder=up?'예: 2027년 목자 명단이야 (파일 첨부) / 요셉/사랑 목장 없어졌고 김철수 목자 내려놓음, 신임 권사 최순자':'예: 성가대원은 빼고 12/13 추천해 줘';
-  document.getElementById('aiGo').textContent=up?'변경안 만들기':'묻기';
-  if(!up)S.plan=null;document.getElementById('aiOut').replaceChildren();if(up)renderPlan()}
+  document.getElementById('askBox').hidden=up;document.getElementById('upBox').hidden=!up;document.getElementById('aiLog').hidden=up;document.getElementById('aiOut').hidden=!up;
+  document.getElementById('aiQ').placeholder=up?'예: 2027년 목자 명단이야 (파일 첨부) / 요셉/사랑 목장 없어졌고 김철수 목자 내려놓음, 신임 권사 최순자':'메시지 입력';
+  document.getElementById('aiGo').textContent=up?'변경안 만들기':'보내기';
+  if(!up){S.plan=null;renderChat()}document.getElementById('aiOut').replaceChildren();if(up)renderPlan()}
 function renderUpdHistory(){const box=document.getElementById('updList');if(!box)return;const ups=D.meta.updates||[];
   box.replaceChildren(...ups.slice(0,8).map(r=>el('div',{class:'uhist'},el('span',null,el('b',null,r.edit?'직접 수정':r.ai?'AI 수정':r.y+'년'),` · ${r.at} 반영 · ${r.items.filter(i=>!UPINFO.has(i.kind)).length}건`+(r.undone?' · 되돌림':'')),
     r.undone?null:el('button',{class:'btn small ghost',type:'button',onclick:()=>{undoUpdate(r.id);renderUpdHistory()}},'되돌리기'))));
@@ -1519,35 +1549,39 @@ const AI_SCHEMA={type:'OBJECT',properties:{
     year:{type:'STRING'},
     text:{type:'STRING',description:'사유·메모·전화번호·특별예배 이름(@2,3 *2 포함 가능)'},
     desc:{type:'STRING',description:'바뀌는 내용을 한 줄로. 예: "김영숙 2026-05-03 1부 기록 삭제"'}},required:['op','desc']}}},required:['answer','changes']};
-const AI_SYS=`너는 한국 교회 예배국의 대표기도자 섭외를 돕는 비서다. 아래 자료는 이 교회의 전체 대표기도 기록이다. 날짜에 매이지 말고 전체 기록을 보고 답한다.
+const AI_SYS=`너는 한국 교회 예배국의 대표기도자 섭외를 돕는 비서다. 아래 자료는 이 교회의 전체 대표기도 기록이다. 답의 범위: 기본은 전체 기록·전체 일정을 대상으로 답한다. 사용자가 범위(날짜·주·달·연도·기간, 몇 부, 특정 사람·목장·직분, 특정 예배·설교자 등)를 말하면 그 범위 안의 내용만 골라 좁혀서 답하고, 범위 밖 내용은 덧붙이지 않는다. 참고 날짜는 사용자가 '이번 주', '그날', '참고 날짜'처럼 날짜를 가리킬 때만 쓰고, 그렇지 않으면 참고 날짜로 범위를 좁히지 않는다.
 규칙: 주일 1·2·3부는 각 1명을 목자·권사 중에서 세운다. 특별예배는 장로·안수집사가 기도한다(주일 특별예배는 1·2·3부 모두, @표시가 있으면 그 부만). 평일 특별예배는 예배마다 한 분(*2면 두 분). 같은 해에 이미 기도한 사람은 피하고 마지막 기도가 오래된 사람을 우선한다. 신임 목자는 세워진 해는 쉰다.
 답(answer)은 한국어로 짧고 분명하게 쓴다. 표가 필요하면 줄마다 "날짜 · 부 · 이름" 식으로 쓴다. 자료에 없는 사람이나 날짜를 지어내지 않는다.
 사용자가 적은 날짜와 요일이 달력과 맞지 않으면 달력(위 주일 날짜 목록)을 기준으로 바로잡아 쓰고 answer에 어떻게 바로잡았는지 알린다. 주일 예배(1·2·3부)는 반드시 주일 날짜여야 한다.
 명단에 없는 사람도 사용자가 그날 기도했다고 하면 hist_add로 넣는다(회색으로 표시됨). 날짜는 꼭 YYYY-MM-DD로 쓴다. 아직 적용 전이니 answer에 '바꿨습니다'라고 쓰지 말고 '바꾸겠습니다'라고 쓴다.
 사용자가 기록을 고치거나 섭외·패스·제외·메모·연락처·특별예배 일정을 바꾸라고 분명히 말했을 때만 changes에 넣는다. 추천만 부탁하면 changes는 비운다. 사용자가 "그렇게 섭외해 줘"처럼 앞선 추천을 실행하라고 하면 assign_set으로 넣는다(status 연락중).
-설교자 일정(주일·수요예배·금요성령예배)을 알려 주면 날마다 preach_set(date, name=설교자 또는 쥬빌리·행사 이름)으로 넣는다. 수요는 수요일, 금요는 금요일 날짜여야 한다.
+수요예배·금요성령예배·설교자는 특별예배가 아니므로 절대 event_add를 쓰지 않는다. 설교자 일정(주일·수요예배·금요성령예배)을 알려 주면 날마다 preach_set(date, name=설교자 또는 쥬빌리·행사 이름)으로 넣는다. 수요는 수요일, 금요는 금요일 날짜여야 한다.
 op 설명: preach_set 설교자 넣기(date,name) / hist_add 지난 기도 기록 추가(name,date,part) / hist_del 기록 삭제(name,date) / hist_move 기록 날짜·부 변경(name,date,newDate,newPart) / assign_set 섭외 추가·상태 변경(name,date,part,status) / assign_del 섭외 삭제(name,date) / pass 그해 패스(name,year,text=사유) / unpass / exclude 명단 제외(name,text=사유) / unexclude / memo(name,text) / phone(name,text) / event_add 특별예배 일정 추가(date,newDate=끝날,text=이름) / event_del 일정 삭제(date,text=이름 일부).`;
 
+/* 채팅: 묻고 답한 내용이 말풍선으로 쌓이고, 고칠 것은 그 답 안에서 확인 → 적용 */
+S.aiChat=(()=>{try{return JSON.parse(LS.get('pr-aichat')||'[]').filter(m=>!m.wait)}catch(e){return []}})();
+function chatSave(){try{LS.set('pr-aichat',JSON.stringify(S.aiChat.slice(-40)))}catch(e){}}
+function chatPush(m){S.aiChat.push(m);renderChat();return m}
 async function askAi(q){
-  const out=document.getElementById('aiOut'),key=aiKey();
-  if(!key&&!parsePreachText(q)){out.replaceChildren(el('div',{class:'msg err'},'설정 → AI에서 Gemini API 키를 먼저 넣어 주세요. aistudio.google.com 에서 무료로 발급받을 수 있습니다.'));return}
+  const key=aiKey();chatPush({r:'u',t:q});
   const pp=parsePreachText(q);
   if(pp){const plan=pp.map(x=>{const c={op:'preach_set',date:x.date,name:x.name,desc:''};const chk=aiCheck(c);return {...c,...chk,on:!chk.err}});
-    S.aiPlan=plan;renderAiOut(`설교자 일정 ${plan.length}건을 읽었습니다. 아래처럼 넣겠습니다. 확인하고 적용을 눌러 주세요. 그다음 빈 날은 마지막 순서 다음 차례로 다시 추천됩니다.`,plan);return}
-  out.replaceChildren(el('div',{class:'note'},'AI가 전체 기록을 보는 중…'));
-  const hist=S.aiHist.slice(-6).map(m=>({role:m.r,parts:[{text:m.t}]}));
+    chatPush({r:'a',t:`설교자 일정 ${plan.length}건을 읽었습니다. 아래처럼 설교자 칸에 넣겠습니다. 확인하고 적용을 눌러 주세요. 그다음 빈 날은 마지막 순서 다음 차례로 다시 추천됩니다.`,plan});return}
+  if(!key){chatPush({r:'a',err:1,t:'설정 → AI에서 Gemini API 키를 먼저 넣어 주세요. aistudio.google.com 에서 무료로 발급받을 수 있습니다.'});return}
+  const m=chatPush({r:'a',t:'',wait:1});const fail=t=>{m.wait=0;m.err=1;m.t=t;renderChat()};
+  const hist=S.aiHist.slice(-6).map(x=>({role:x.r,parts:[{text:x.t}]}));
   const base=(document.getElementById('aiDate')||{}).value;
   const body={systemInstruction:{parts:[{text:AI_SYS+'\n\n'+aiFullContext()}]},
-    contents:[...hist,{role:'user',parts:[{text:(base?`(참고 날짜: ${base})\n`:'')+q}]}],
+    contents:[...hist,{role:'user',parts:[{text:(base?`(참고 날짜: ${base} · 사용자가 날짜를 가리킬 때만 사용)\n`:'')+q}]}],
     generationConfig:{temperature:0.3,responseMimeType:'application/json',responseSchema:AI_SCHEMA}};
-  let res;try{res=await gGen(key,body)}catch(e){out.replaceChildren(el('div',{class:'msg err'},'AI에 연결하지 못했습니다. 인터넷 연결을 확인해 주세요'));return}
-  if(!res||!res.ok){let m='';try{m=((await res.json()).error||{}).message||''}catch(e){}
-    out.replaceChildren(el('div',{class:'msg err'},res&&(res.status===400||res.status===401||res.status===403)?'Gemini API 키가 올바르지 않거나 권한이 없습니다':res&&res.status===429?'무료 사용 한도에 걸렸습니다. 잠시 뒤 다시 시도해 주세요':'AI 오류 ('+(res?res.status:'')+') '+m));return}
+  let res;try{res=await gGen(key,body)}catch(e){return fail('AI에 연결하지 못했습니다. 인터넷 연결을 확인해 주세요')}
+  if(!res||!res.ok){let t='';try{t=((await res.json()).error||{}).message||''}catch(e){}
+    return fail(res&&(res.status===400||res.status===401||res.status===403)?'Gemini API 키가 올바르지 않거나 권한이 없습니다':res&&res.status===429?'무료 사용 한도에 걸렸습니다. 잠시 뒤 다시 시도해 주세요':'AI 오류 ('+(res?res.status:'')+') '+t)}
   const j=await res.json();const raw=((j.candidates||[])[0]?.content?.parts||[]).map(p=>p.text||'').join('').trim();
   let r;try{r=JSON.parse(raw)}catch(e){r={answer:raw||'(답이 비어 있습니다)',changes:[]}}
   S.aiHist.push({r:'user',t:q},{r:'model',t:r.answer||''});
   const plan=(r.changes||[]).map(c=>{const chk=aiCheck(c);return {...c,...chk,on:!chk.err}});
-  S.aiPlan=plan;renderAiOut(r.answer||'',plan);
+  m.wait=0;m.t=r.answer||'';if(plan.length)m.plan=plan;renderChat();
 }
 const nmExists=n=>byName.has(n)||spByName.has(n);
 const isExtra=n=>!!n&&!nmExists(n)&&/^[가-힣A-Za-z]{2,6}$/.test(n);
@@ -1576,6 +1610,8 @@ function aiCheck(c){
   if(c.op==='hist_move'&&isoOk(c.newDate)&&sunSvc(c.newPart||'1')&&byName.has(c.name)){const nd=sunFix(c.newDate);if(nd!==c.newDate){fx.push(`${mdOf(c.newDate)}(${wdOf(c.newDate)}) → ${mdOf(nd)}(주일)`);c.newDate=nd}}
   if(fx.length)c.desc=(c.desc||c.op)+' · 요일 바로잡음: '+fx.join(', ');
   const need=(ok,msg)=>ok?null:msg;
+  /* 설교자 일정을 특별예배로 넣으려 하면 설교자 칸으로 돌림 (수요예배·금요예배는 특별예배가 아님) */
+  if(c.op==='event_add'&&/수요|금요|설교/.test((c.text||'')+' '+(c.desc||''))){c.op='preach_set';c.name=String(c.name||c.text||'').replace(/[@*].*$/,'').replace(/\s*(수요|금요)\s*(성령)?\s*(예배|기도회)?|설교(자)?/g,'').trim()||'쥬빌리';c.desc=/금요/.test((c.text||'')+(c.desc||''))?'금요':'수요'}
   if(c.op==='preach_set'){c.name=String(c.name||c.text||'').trim();if(!isoOk(c.date))return {err:'날짜를 알 수 없음'};
     let dw=parse(c.date).getDay();const want=/금요/.test(c.desc||'')?5:/수요/.test(c.desc||'')?3:null;
     if(want!=null&&dw!==want||!SVC[dw]){const tg=want??[3,5,0].sort((a,b)=>Math.min(Math.abs(a-dw),7-Math.abs(a-dw))-Math.min(Math.abs(b-dw),7-Math.abs(b-dw)))[0];
@@ -1594,18 +1630,28 @@ function aiCheck(c){
   return {err:e||null}}
 const histOf=n=>[...((byName.get(n)||{}).h||[]),...((spByName.get(n)||{}).h||[]),...(((D.meta.extra||{})[n])||[])];
 const findAsg=(n,d)=>[...S.assigns.values()].find(a=>a.name===n&&a.date===d);
-function renderAiOut(answer,plan){
-  const out=document.getElementById('aiOut');const kids=[el('div',{class:'aitext'},answer)];
-  if(plan.length){
-    const list=el('div',{class:'olist aiplan'},...plan.map(c=>el('label',{class:'ctrow'+(c.err?' bad':'')},el('input',{type:'checkbox',checked:c.on,disabled:!!c.err,onchange:e=>{c.on=e.target.checked}}),el('span',null,c.desc||c.op,c.err?el('small',{class:'note'},' · '+c.err+' (적용 안 됨)'):null))));
-    const msg=el('div',{class:'msg'});
-    kids.push(el('div',{class:'sec-t',style:'margin-top:12px'},`고칠 내용 ${plan.filter(c=>!c.err).length}건 · 확인하고 적용을 눌러야 바뀝니다`),list,
-      el('div',{class:'row'},el('button',{class:'btn primary',type:'button',onclick:()=>{const rec=applyAiPlan(plan.filter(c=>c.on&&!c.err));if(!rec){msg.className='msg err';msg.textContent='고를 내용이 없습니다';return}
-        S.aiPlan=null;out.replaceChildren(el('div',{class:'aitext'},answer),el('div',{class:'msg ok'},`${rec.items.length}건을 고쳤습니다. 다음 동기화 때 엑셀에도 반영됩니다.`),el('button',{class:'btn small ghost',type:'button',onclick:e=>{undoUpdate(rec.id);e.target.replaceWith(el('span',{class:'note'},'되돌렸습니다'))}},'되돌리기'))}},'적용'),
-        el('button',{class:'btn ghost',type:'button',onclick:()=>{S.aiPlan=null;out.replaceChildren(el('div',{class:'aitext'},answer))}},'취소'),msg));
-  }
-  out.replaceChildren(...kids);
+function renderChat(){
+  const log=document.getElementById('aiLog');if(!log)return;chatSave();
+  if(!S.aiChat.length){log.replaceChildren(el('div',{class:'chatempty'},el('b',null,'무엇이든 물어보세요'),el('div',{class:'note'},'전체 기도 기록과 일정을 보고 답합니다. 기록을 고치거나 섭외·설교자를 넣어 달라고 하면, 고칠 내용을 먼저 보여 드리고 「적용」을 눌러야 바뀝니다.'),
+    el('div',{class:'note'},'예: 김봉수 장로님 언제 기도하셨어? · 12/13 1부 추천해 줘 · 받은 설교 스케줄 붙여넣기')));return}
+  log.replaceChildren(...S.aiChat.map((m,idx)=>{
+    if(m.r==='u')return el('div',{class:'cm u'},el('div',{class:'bub'},m.t));
+    if(m.wait)return el('div',{class:'cm a'},el('div',{class:'bub wait'},el('span',{class:'dots'},el('i'),el('i'),el('i')),' 전체 기록을 보는 중…'));
+    const kids=[el('div',{class:'bub'+(m.err?' err':'')},m.t)];
+    if(m.plan&&m.plan.length){const P=m.plan;
+      const list=el('div',{class:'olist aiplan'},...P.map(c=>el('label',{class:'ctrow'+(c.err?' bad':'')},el('input',{type:'checkbox',checked:c.on,disabled:!!c.err||!!m.st,onchange:e=>{c.on=e.target.checked;chatSave()}}),el('span',null,c.desc||c.op,c.err?el('small',{class:'note'},' · '+c.err+' (적용 안 됨)'):null))));
+      const box=el('div',{class:'cplan'},el('div',{class:'sec-t'},`고칠 내용 ${P.filter(c=>!c.err).length}건`+(m.st?'':' · 적용을 눌러야 바뀝니다')),list);
+      if(!m.st)box.append(el('div',{class:'row'},el('button',{class:'btn small primary',type:'button',onclick:()=>{const rec=applyAiPlan(P.filter(c=>c.on&&!c.err));if(!rec){flash('고를 내용이 없습니다','err');return}m.st='done';m.rec=rec.id;m.n=rec.items.length;renderChat()}},'적용'),
+        el('button',{class:'btn small ghost',type:'button',onclick:()=>{m.st='no';renderChat()}},'취소')));
+      else if(m.st==='no')box.append(el('div',{class:'note'},'적용하지 않았습니다.'));
+      else{const r=(D.meta.updates||[]).find(x=>x.id===m.rec);box.append(el('div',{class:'row'},el('span',{class:'msg ok',style:'margin:0'},r&&r.undone?'적용했다가 되돌렸습니다.':`${m.n}건을 고쳤습니다.`),
+        r&&!r.undone?el('button',{class:'btn small ghost',type:'button',onclick:()=>{undoUpdate(m.rec);renderChat()}},'되돌리기'):null))}
+      kids.push(box)}
+    if(!m.err&&m.t)kids.push(el('button',{class:'cpy',type:'button',title:'답 복사',onclick:e=>{try{navigator.clipboard.writeText(m.t);e.target.textContent='복사됨'}catch(x){}}},'복사'));
+    return el('div',{class:'cm a'},...kids)}));
+  const sc=log.closest('.aiscroll');if(sc)requestAnimationFrame(()=>{sc.scrollTop=sc.scrollHeight});
 }
+function chatClear(){S.aiChat=[];S.aiHist=[];renderChat()}
 /* 적용: 바뀌기 전 상태를 저장해 두고(되돌리기용) 고친다 */
 function applyAiPlan(list,opt={}){
   if(!list.length)return null;const t=now();const undo={people:{},sp:{},assigns:{}};const done=[];
@@ -2390,7 +2436,11 @@ $('bAi').onclick=()=>aiToggle(aiP.hidden);$('aiX').onclick=()=>aiToggle(false);
 $('aiSide').onclick=()=>{LS.set('pr-aiside',LS.get('pr-aiside')==='right'?'left':'right');aiSideApply()};
 aiSideApply();if(LS.get('pr-aiopen')==='1')aiToggle(true);
 aiP.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{$('aiQ').value=b.dataset.q;go()});
-function go(){if(S.aiMode==='up')return runUpdate();S.date=$('aiDate').value||nextSunday(todayIso);const q=$('aiQ').value.trim();if(q)askAi(q)}
+function go(){if(S.aiMode==='up')return runUpdate();S.date=$('aiDate').value||nextSunday(todayIso);const q=$('aiQ').value.trim();if(!q)return;$('aiQ').value='';aiGrow();askAi(q)}
+function aiGrow(){const t=$('aiQ');t.style.height='auto';t.style.height=Math.min(t.scrollHeight+2,140)+'px'}
+$('aiQ').addEventListener('input',aiGrow);
+$('aiQ').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&S.aiMode!=='up'&&!matchMedia('(pointer:coarse)').matches){e.preventDefault();go()}});
+$('aiNew').onclick=chatClear;
 {const Y0=+todayIso.slice(0,4),def=+todayIso.slice(5,7)>=9?Y0+1:Y0;for(const y of [Y0-1,Y0,Y0+1])$('upYear').append(el('option',{value:y,selected:y===def},y+'년 명단'))}
 $('aiSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(b)aiModeSet(b.dataset.m)});
 $('upAttach').onclick=()=>{$('upFile').value='';$('upFile').click()};
