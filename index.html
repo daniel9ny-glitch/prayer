@@ -110,16 +110,18 @@ body.ai-open main{max-width:none}
 .spc .nm .nmt{font-size:14px}
 .spline{display:none}
 /* 특별예배: 파란색. 주일 특별예배는 그 줄 전체, 주중 행사는 날짜 아래 글자만 */
-.srow{grid-template-columns:112px repeat(3,minmax(0,1fr)) minmax(0,1.15fr)}
-.evs{display:flex;flex-direction:column;gap:2px;margin-top:3px;white-space:normal;max-width:100%}
-.ev{font-size:11px;line-height:1.3;color:var(--sp);word-break:keep-all}
+.srow{grid-template-columns:176px repeat(3,minmax(0,1fr)) minmax(0,1.15fr)}
+.srow:not(.head){min-height:78px}
+.dcell{min-width:0;overflow:hidden}
+.dcell b .wd{font-size:11px;font-weight:600;margin-left:1px;color:inherit;opacity:.75}
+.evs{display:flex;flex-direction:column;gap:0;margin-top:0;width:100%;min-width:0}
+.ev{font-size:11px;line-height:1.3;font-weight:700;color:var(--sp);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .ev.s{font-weight:700}
 .srow.evsun .dcell b{color:var(--sp)}
 .srow.evsun .dcell{background:color-mix(in srgb,var(--sp) 9%,transparent)}
 .srow.evsun .cell:not(.spc){background:color-mix(in srgb,var(--sp) 6%,transparent)}
 .srow.evsun .cell:not(.spc):hover{background:color-mix(in srgb,var(--sp) 12%,transparent)}
 .srow.evsun.now .dcell{border-left-color:var(--sp)}
-.evline{display:none}
 .evbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--sp) 10%,transparent);margin-bottom:12px}
 .evbar b{color:var(--sp)}
 .evbar .seg button.on{background:var(--sp);border-color:var(--sp);color:var(--bg)}
@@ -128,10 +130,10 @@ body.ai-open main{max-width:none}
 .evchip.on{background:var(--sp);color:var(--bg);border-color:var(--sp)}
 #evTxt{font-variant-numeric:tabular-nums;line-height:1.6}
 @media (max-width:759px){
-  .evs{display:none}
-  .evline{display:flex;grid-column:1/-1;gap:4px 12px;align-items:center;padding:6px 12px 7px 13px;border-top:1px dashed color-mix(in srgb,var(--sp) 35%,transparent);flex-wrap:wrap;text-align:left;background:none}
-  .evline .ev{font-size:12.5px}
-  .srow{grid-template-columns:62px repeat(3,minmax(0,1fr))}
+  .srow:not(.head){min-height:76px}
+  .dcell b .wd{font-size:10.5px}
+  .ev{font-size:10.5px}
+  .srow{grid-template-columns:116px repeat(3,minmax(0,1fr))}
   .srow .spc,.srow.head .hsp{display:none}
   .dcell{padding:10px 6px}
   .dcell b{font-size:15px}
@@ -1153,7 +1155,7 @@ let EVC=null,EVK='';
 function evList(){const src=(D.meta&&D.meta.events)||EV_TXT;if(src!==EVK){EVK=src;EVC=parseEvents(src).list}return EVC}
 const isSunEv=x=>x.d===x.e&&parse(x.d).getDay()===0;
 /* 그 주(월~일)에 있는 행사. 그 주일이 특별예배 주일인지도 */
-function weekEv(sun){const from=addDays(sun,-6);return evList().filter(x=>x.d<=sun&&x.e>=from)}
+function weekEv(sun){const to=addDays(sun,6);return evList().filter(x=>x.d<=to&&x.e>=sun)}
 /* 주일 특별예배: 그 주일 하루짜리이거나, 여러 날 행사(말씀잔치 등)에 그 주일이 들어 있으면 */
 function sunEv(date){if(parse(date).getDay()!==0)return null;return evList().find(x=>isSunEv(x)&&x.d===date)||evList().find(x=>x.d<=date&&x.e>=date)||null}
 function evLabel(x){return x.d===x.e?`${mdOf(x.d)}(${wdOf(x.d)}) ${x.n}`:`${mdOf(x.d)}(${wdOf(x.d)})–${mdOf(x.e)}(${wdOf(x.e)}) ${x.n}`}
@@ -1512,8 +1514,9 @@ function renderGrid(){
     const yr=d.slice(0,4);if(prevY&&yr!==prevY)box.append(el('div',{class:'yrow'},yr+'년'));prevY=yr;
     const past=d<todayIso;const evs=weekEv(d),se=sunEv(d);const spD=(evs.find(x=>!isSunEv(x))||{}).d||d;
     const row=el('div',{class:'srow'+(past?' past':'')+(d===thisSun?' now':'')+(se?' evsun':'')+(evs.length?' hasev':'')});
-    const evNode=()=>evs.map(x=>el('span',{class:'ev'+(x===se||(isSunEv(x)&&x.d===d)?' s':'')},evLabel(x)));
-    row.append(el('button',{class:'dcell',type:'button',title:evs.length?evs.map(evLabel).join('\n'):'이 주 특별예배',onclick:()=>openPanel({type:'sp',date:spD})},el('b',null,mdOf(d)),el('small',null,d===thisSun?'이번 주':past?'지난':''),evs.length?el('span',{class:'evs'},...evNode()):null));
+    const evShort=x=>x===se?x.n:(x.d===x.e?`${mdOf(x.d)}(${wdOf(x.d)}) `:`${mdOf(x.d<d?d:x.d)}(${wdOf(x.d<d?d:x.d)})~ `)+x.n;
+    const evNode=()=>evs.slice(0,2).map(x=>el('span',{class:'ev'+(x===se?' s':'')},evShort(x))).concat(evs.length>2?[el('span',{class:'ev'},'외 '+(evs.length-2)+'개')]:[]);
+    row.append(el('button',{class:'dcell',type:'button',title:evs.length?evs.map(evLabel).join('\n'):'이 주 특별예배',onclick:()=>openPanel({type:'sp',date:spD})},el('b',null,mdOf(d),el('span',{class:'wd'},'(주일)')),el('small',null,d===thisSun?'이번 주':past?'지난':''),evs.length?el('span',{class:'evs'},...evNode()):null));
     for(const part of [1,2,3]){
       const c=cellInfo(d,part);if(!past){if(c.state==='ok')ok++;else if(c.state==='wait')wait++;else none++}
       const td=el('div',{class:'cell s-'+c.state,tabindex:0,role:'button','aria-label':`${d} ${part}부 ${c.items.map(i=>i.name).join(',')||'비어 있음'}`,
@@ -1527,7 +1530,6 @@ function renderGrid(){
     if(sp.length)sp.forEach(it=>{const c=chip(it,d,null);c.prepend(el('small',{class:'sd'},it.d.slice(5).replace('-','/')));if(it.kind==='as')c.onclick=e=>{e.stopPropagation();openPanel({type:'sp',date:it.d})};spc.append(c)});
     else spc.append(el('span',{class:'empty'},past?'':'+'));
     row.append(spc);
-    if(evs.length)row.append(el('button',{class:'evline',type:'button',onclick:()=>openPanel({type:'sp',date:spD})},...evNode()));
     if(sp.length)row.append(el('button',{class:'spline',type:'button',onclick:()=>openPanel({type:'sp',date:sp[0].d})},'특별',...sp.map(it=>el('span',null,it.d.slice(5).replace('-','/')+' ',el('b',null,it.name)))));
     box.append(row);
   }
@@ -1670,7 +1672,7 @@ function renderSpPanel(P){
   const dateIn=el('input',{type:'date',id:'spDate',value:date,onchange:e=>{if(e.target.value){S.panel={...P,date:e.target.value};renderPanel()}}});
   const dayEv=evList().filter(x=>x.d<=date&&x.e>=date&&!isSunEv(x));if(!S.ev&&dayEv.length)S.ev=dayEv[0].n;
   const evIn=el('input',{id:'spEv',placeholder:'예배명 (예: 성탄예배, 특새 1일차)',value:S.ev||'',oninput:e=>{S.ev=e.target.value}});
-  const wk=weekEv(nextSunday(date)).filter(x=>!isSunEv(x));
+  const wk=weekEv(addDays(date,-parse(date).getDay())).filter(x=>!isSunEv(x));
   const as=[...S.assigns.values()].filter(a=>a.kind==='sp'&&!a.pt&&a.date===date);
   const xl=SP.filter(p=>p.h.some(([d,pt])=>d===date&&!pt));
   const cur=el('div',{class:'sec'},el('div',{class:'sec-t'},'이 날 특별예배'));
