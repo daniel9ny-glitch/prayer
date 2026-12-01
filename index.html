@@ -1,0 +1,1007 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#5a3d8a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="대표기도">
+<title>대표기도 섭외함</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@700&family=Noto+Sans+KR:wght@400;500;700&display=swap">
+<style>
+/* Layout: 상단 바(동기화·AI·설정) → 9주 일정표(주일 × 1·2·3부·특별) → 칸을 누르면 오른쪽 패널에 후보·상세 */
+:root{
+  --bg:#f7f6fa; --surface:#ffffff; --sunk:#efedf4; --line:#dcd8e5; --fg:#1f1b29; --muted:#6a6479;
+  --accent:#5a3d8a; --accent-soft:#ece6f6; --on-accent:#ffffff;
+  --ok:#2f7a4f; --ok-soft:#e3f2e8; --warn:#9a6a0f; --warn-soft:#fbf1dc; --bad:#a63a3a; --bad-soft:#f8e4e4;
+  --display:"Gowun Batang","Nanum Myeongjo",serif; --body:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#16131d; --surface:#1f1b28; --sunk:#2a2535; --line:#3a3448; --fg:#ece8f4; --muted:#a49db3;
+  --accent:#b69ae6; --accent-soft:#2f2742; --on-accent:#1a1424;
+  --ok:#7fcf9c; --ok-soft:#1e3328; --warn:#e2b75e; --warn-soft:#3a2f17; --bad:#ec8f8f; --bad-soft:#3d2222; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#16131d; --surface:#1f1b28; --sunk:#2a2535; --line:#3a3448; --fg:#ece8f4; --muted:#a49db3;
+  --accent:#b69ae6; --accent-soft:#2f2742; --on-accent:#1a1424;
+  --ok:#7fcf9c; --ok-soft:#1e3328; --warn:#e2b75e; --warn-soft:#3a2f17; --bad:#ec8f8f; --bad-soft:#3d2222; color-scheme:dark}
+*{box-sizing:border-box}
+html{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--body);font-size:14px;line-height:1.5}
+[hidden]{display:none!important}
+.wrap{max-width:1180px;margin:0 auto;padding-block:18px 60px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:14px}
+h1{font-family:var(--display);font-size:1.5rem;margin:0;letter-spacing:-.01em}
+h2{font-size:1rem;margin:0}
+.top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
+.top-r{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.sub{color:var(--muted);font-size:.82rem}
+.tabs{display:flex;gap:4px;background:var(--sunk);padding:4px;border-radius:10px;width:fit-content;max-width:100%}
+.tabs button{border:0;background:transparent;color:var(--muted);padding:6px 14px;border-radius:7px;font:inherit;font-weight:500;cursor:pointer;white-space:nowrap}
+.tabs button[aria-selected="true"]{background:var(--surface);color:var(--fg);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+input,select,textarea{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 9px;min-width:0}
+textarea{width:100%;min-height:64px;resize:vertical}
+button{font:inherit;cursor:pointer;color:inherit}
+.btn{border:1px solid var(--line);background:var(--surface);color:var(--fg);border-radius:8px;padding:6px 11px;font-weight:500;white-space:nowrap}
+.btn:hover{border-color:var(--accent)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn.primary{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.btn.small{padding:3px 9px;font-size:.8rem}
+.btn.ghost{border-color:transparent;background:transparent;color:var(--muted)}
+.btn.danger{color:var(--bad)}
+.btn.big{padding:10px 16px;font-size:1rem}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.note{font-size:.82rem;color:var(--muted)}
+.banner{border-radius:10px;padding:10px 14px;font-size:.88rem;background:var(--warn-soft);color:var(--warn)}
+.banner.ok{background:var(--ok-soft);color:var(--ok)}
+.msg{font-size:.85rem;color:var(--muted);min-height:1.2em}.msg.ok{color:var(--ok)}.msg.err{color:var(--bad)}
+.pill{display:inline-flex;align-items:center;gap:4px;border-radius:999px;padding:1px 8px;font-size:.75rem;font-weight:500;white-space:nowrap;background:var(--sunk);color:var(--muted)}
+.pill.ok{background:var(--ok-soft);color:var(--ok)} .pill.warn{background:var(--warn-soft);color:var(--warn)} .pill.bad{background:var(--bad-soft);color:var(--bad)} .pill.acc{background:var(--accent-soft);color:var(--accent)}
+.chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.sync{display:inline-flex;align-items:center;gap:6px}
+.sync::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--muted)}
+.sync[data-s="ok"]::before{background:var(--ok)} .sync[data-s="warn"]::before{background:var(--warn)} .sync[data-s="busy"]::before{background:var(--accent);animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.3}}
+/* 일정표 */
+.gbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+.gnav{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.range{font-family:var(--display);font-size:1.15rem;margin:0 6px}
+.gscroll{overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:12px}
+table.grid{border-collapse:collapse;width:100%;min-width:640px;table-layout:fixed}
+table.grid th,table.grid td{border-bottom:1px solid var(--line);border-right:1px solid var(--line);padding:0;vertical-align:top;text-align:left}
+table.grid tr>*:last-child{border-right:0}
+table.grid tbody tr:last-child>*{border-bottom:0}
+table.grid thead th{background:var(--sunk);font-size:.8rem;color:var(--muted);font-weight:500;padding:8px 12px}
+table.grid thead th:first-child{width:92px}
+table.grid thead th:last-child{width:22%}
+.dcell{padding:10px 12px!important;background:var(--surface)}
+.dcell b{display:block;font-size:1.05rem;font-variant-numeric:tabular-nums}
+.dcell .yy{display:block;font-size:.72rem;color:var(--accent);font-weight:700;font-variant-numeric:tabular-nums}
+.dcell small{color:var(--muted);font-size:.72rem}
+tr.now .dcell{box-shadow:inset 3px 0 0 var(--accent)}
+tr.now .dcell small{color:var(--accent);font-weight:700}
+tr.past{background:color-mix(in srgb,var(--sunk) 45%,transparent)}
+tr.past .nm{opacity:.85}
+.cell{padding:8px 10px!important;cursor:pointer;display:table-cell;min-height:56px}
+.cell:hover{background:var(--accent-soft)}
+.cell .plbl{display:none;font-size:.7rem;color:var(--muted)}
+.cell .empty{color:var(--muted);font-size:.82rem}
+tr:not(.past) .cell.s-none .empty{color:var(--accent);font-weight:500}
+.nm{display:flex;align-items:baseline;gap:6px;border:0;background:transparent;padding:2px 0;text-align:left;width:100%;cursor:pointer}
+.nm .nmt{font-weight:700;font-size:.98rem}
+.nm small{font-size:.7rem;padding:0 6px;border-radius:999px}
+.nm.ok small{background:var(--ok-soft);color:var(--ok)}
+.nm.wait small{background:var(--warn-soft);color:var(--warn)}
+.nm.wait .nmt{color:var(--warn)}
+.nm.no .nmt{text-decoration:line-through;color:var(--muted);font-weight:400}
+.nm.no small{color:var(--bad)}
+.nm.elder small{background:var(--accent-soft);color:var(--accent)}
+.nm .sd{background:none!important;padding:0!important;color:var(--muted);font-variant-numeric:tabular-nums}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:.78rem;color:var(--muted);align-items:center}
+@media (max-width:640px){
+  table.grid{min-width:0}
+  table.grid thead{display:none}
+  table.grid,table.grid tbody,table.grid tr{display:block}
+  table.grid tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-bottom:1px solid var(--line)}
+  table.grid th.dcell{grid-column:1/-1;display:flex;gap:8px;align-items:baseline;border-right:0;border-bottom:1px dashed var(--line)}
+  table.grid td{display:block}
+  table.grid td.spc{grid-column:1/-1;border-top:1px dashed var(--line)}
+  table.grid td:nth-child(4){border-right:0}
+  .cell .plbl{display:block}
+}
+/* 패널 */
+.scrim{position:fixed;inset:0;background:rgba(10,6,20,.38);z-index:20}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(520px,100%);background:var(--surface);z-index:21;overflow-y:auto;border-left:1px solid var(--line);
+  padding-top:calc(env(safe-area-inset-top,0px) + 16px);padding-bottom:calc(env(safe-area-inset-bottom,0px) + 24px);padding-left:max(18px,env(safe-area-inset-left,0px));padding-right:max(18px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:14px}
+.dh{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.drawer h3{font-family:var(--display);font-size:1.4rem;margin:0}
+.sec{display:flex;flex-direction:column;gap:8px}
+.sec-t{font-size:.78rem;color:var(--muted);letter-spacing:.03em}
+.assn{display:flex;flex-direction:column;gap:6px;background:var(--accent-soft);border-radius:10px;padding:10px 12px}
+.assn .row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.assn.fixed{background:var(--sunk)}
+.assn.declined{background:transparent;border:1px dashed var(--line)}
+.pname{font-weight:700;font-size:1rem;background:none;border:0;padding:0;color:inherit;text-align:left;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}
+.pname:hover{text-decoration-color:var(--accent)}
+.ptools{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.ptools input:not([type]),.ptools input[type=date]{flex:1 1 140px}
+.clist{display:flex;flex-direction:column;border-top:1px solid var(--line)}
+.crow{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:10px;padding:10px 2px;border-bottom:1px solid var(--line);align-items:start}
+.rank{font-variant-numeric:tabular-nums;color:var(--muted);font-size:.8rem;padding-top:3px;text-align:right}
+.cline{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.cmeta{font-size:.84rem;font-variant-numeric:tabular-nums;margin-top:2px}
+.kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px;font-size:.9rem;margin:0}
+.kv dt{color:var(--muted)} .kv dd{margin:0;white-space:pre-line}
+.timeline{display:flex;flex-direction:column;font-size:.88rem;font-variant-numeric:tabular-nums}
+.timeline .yr{display:grid;grid-template-columns:48px minmax(0,1fr);gap:8px;padding:4px 0;border-bottom:1px solid var(--line)}
+.timeline .yr b{color:var(--muted);font-weight:500}
+.acts{display:flex;flex-direction:column;gap:4px;align-items:stretch}
+.acts .btn.on{border-color:var(--accent);background:var(--accent-soft)}
+.rform{grid-column:2/-1;display:flex;flex-direction:column;gap:6px;background:var(--sunk);border-radius:10px;padding:10px}
+.rform input{flex:1}
+.confirm{display:flex;gap:6px;align-items:center;font-size:.82rem}
+/* 명단 */
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+.bar label{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:.85rem}
+.tbl{background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:auto;max-height:72vh}
+.tbl table{border-collapse:collapse;width:100%;font-size:.88rem}
+.tbl th,.tbl td{white-space:nowrap;text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+.tbl th{font-size:.78rem;color:var(--muted);font-weight:500;background:var(--sunk);position:sticky;top:0}
+.tbl td.num{font-variant-numeric:tabular-nums;text-align:right}
+.tbl td.wrapc{white-space:normal;min-width:200px}
+/* 시작 화면·설정·AI */
+.onboard{max-width:560px;margin:8vh auto 0;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:28px;display:flex;flex-direction:column;gap:14px}
+.onboard h2{font-family:var(--display);font-size:1.4rem}
+.onboard ol{margin:0;padding-left:20px;color:var(--muted);display:flex;flex-direction:column;gap:6px}
+dialog{border:1px solid var(--line);border-radius:16px;background:var(--surface);color:var(--fg);padding:0;width:min(520px,calc(100% - 24px));max-height:calc(100% - 40px)}
+dialog::backdrop{background:rgba(10,6,20,.4)}
+.dlg{padding:20px;display:flex;flex-direction:column;gap:16px}
+.dlg h3{margin:0;font-family:var(--display);font-size:1.3rem;display:flex;justify-content:space-between;align-items:center}
+.grp{border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.grp h4{margin:0;font-size:.95rem}
+.grp .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.sortb{border:0;background:none;padding:0;font:inherit;color:inherit;cursor:pointer;white-space:nowrap}
+.sortb .arr{opacity:.45;font-size:.85em}.sortb.on{color:var(--accent);font-weight:700}.sortb.on .arr{opacity:1}
+.klink{display:inline-flex;align-items:center;gap:4px;text-decoration:none}
+/* AI 패널: 넓은 화면은 옆 창, 세로 화면은 아래 창 */
+.aipanel{position:fixed;z-index:15;background:var(--surface);border:1px solid var(--line);display:flex;flex-direction:column;overflow:hidden;box-shadow:0 0 24px rgba(20,10,40,.12)}
+.aipanel .aidlg{overflow-y:auto;flex:1;padding-bottom:calc(20px + env(safe-area-inset-bottom,0px))}
+@media (min-width:900px) and (min-aspect-ratio:1/1){
+  .aipanel{top:0;bottom:0;width:400px;left:0;border-width:0 1px 0 0;padding-top:env(safe-area-inset-top,0px)}
+  .aipanel.right{left:auto;right:0;border-width:0 0 0 1px}
+  body.ai-open .wrap{margin-left:400px;max-width:none}
+  body.ai-open.ai-right .wrap{margin-left:0;margin-right:400px}
+}
+@media not all and (min-width:900px) and (min-aspect-ratio:1/1){
+  .aipanel{left:0;right:0;bottom:0;max-height:62vh;border-radius:16px 16px 0 0;border-width:1px 0 0 0}
+  .aipanel .aidlg{gap:12px}
+  body.ai-open .wrap{padding-bottom:64vh}
+  #aiSide{display:none}
+}
+.aitext{white-space:pre-wrap;line-height:1.7;background:var(--sunk);border-radius:10px;padding:12px 14px;font-size:.92rem}
+.qs{display:flex;gap:6px;flex-wrap:wrap}
+@media (prefers-reduced-motion:no-preference){.drawer.anim{animation:slide .18s ease-out}@keyframes slide{from{transform:translateX(24px);opacity:.6}}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div><h1>대표기도 섭외함</h1><div class="sub" id="srcline"></div></div>
+    <div class="top-r">
+      <button class="btn small sync" id="bSync" data-s="off" type="button"><span id="bSyncTxt">동기화 꺼짐</span></button>
+      <button class="btn small" id="bAi" type="button">AI에게 묻기</button>
+      <button class="btn small" id="bSet" type="button">설정</button>
+    </div>
+  </div>
+  <div id="dbBanner" class="banner" hidden role="status"></div>
+
+  <section id="onboard" class="onboard" hidden>
+    <h2>처음 시작하기</h2>
+    <ol>
+      <li>대표기도자 종합관리 엑셀 파일을 불러옵니다. 파일은 이 기기 안에서만 읽습니다.</li>
+      <li>설정에서 구글 로그인을 하면 폰·PC가 같은 내용을 공유하고, 엑셀도 내 드라이브에 계속 저장됩니다.</li>
+      <li>이미 다른 기기에서 쓰고 있다면 엑셀 없이 구글 로그인만 하면 됩니다.</li>
+    </ol>
+    <div class="row" style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn primary big" id="obImport" type="button">엑셀 파일 불러오기</button>
+      <button class="btn big" id="obSync" type="button">구글 로그인해서 가져오기</button>
+    </div>
+    <div class="msg" id="obMsg"></div>
+  </section>
+
+  <div id="main" hidden>
+    <div class="tabs" role="tablist" id="tabs" style="margin-bottom:12px">
+      <button role="tab" data-tab="grid" aria-selected="true">주일 일정표</button>
+      <button role="tab" data-tab="roster" aria-selected="false">명단</button>
+    </div>
+    <section id="tab-grid" style="display:flex;flex-direction:column;gap:10px">
+      <div class="gbar">
+        <div class="gnav">
+          <button class="btn small" id="prevM" type="button" title="이전 2달">◀◀</button>
+          <button class="btn small" id="prevW" type="button">◀ 이전 주</button>
+          <span class="range" id="rangeLbl"></span>
+          <button class="btn small" id="nextW" type="button">다음 주 ▶</button>
+          <button class="btn small" id="nextM" type="button" title="다음 2달">▶▶</button>
+          <button class="btn small ghost" id="todayB" type="button">이번 주로</button>
+        </div>
+        <div class="chips" id="sumLbl" style="margin:0"></div>
+      </div>
+      <div class="gscroll" id="gridBody"></div>
+      <div class="legend"><span><b style="color:var(--fg)">이름</b> 기도함·엑셀 기록</span><span><span class="pill ok">확정</span></span><span><span class="pill warn">연락중</span></span><span><span class="pill bad">고사</span></span><span>칸을 누르면 추천 후보가 나옵니다</span></div>
+    </section>
+    <section id="tab-roster" hidden>
+      <div class="bar">
+        <label for="rq">검색 <input id="rq" placeholder="이름·목장·메모" size="14"></label>
+        <label for="rf">상태 <select id="rf"><option value="all">전체</option><option value="ok">추천 가능</option><option value="caution">확인 필요</option><option value="done">올해 완료</option><option value="excluded">제외</option></select></label>
+        <label for="rg">구분 <select id="rg"><option value="all">전체</option><option value="목자">목자</option><option value="권사">권사</option><option value="sp">장로·안수집사</option></select></label>
+        <span class="note" id="rosterCount"></span>
+      </div>
+      <div class="tbl" style="margin-top:12px"><table><thead id="rhead"></thead><tbody id="rbody"></tbody></table></div>
+    </section>
+  </div>
+</div>
+<div id="drawerRoot"></div>
+<input type="file" id="fXlsx" accept=".xlsx,.xls" hidden>
+
+<dialog id="dlgSet" aria-label="설정">
+  <div class="dlg">
+    <h3>설정 <button class="btn small" id="setX" type="button">닫기</button></h3>
+    <div class="grp">
+      <h4>구글 드라이브 동기화</h4>
+      <div id="gsState" class="note"></div>
+      <div class="msg" id="gsMsg" role="status"></div>
+      <div class="row"><button class="btn primary" id="gsNow" type="button">구글 로그인하고 시작</button><a class="btn" id="gsXlsx" target="_blank" rel="noopener" hidden>드라이브의 엑셀 열기</a></div>
+      <p class="note" style="margin:0">늘메모와 같은 방식입니다. 명단·이력·섭외 기록은 드라이브의 앱 전용 숨김 폴더에 저장되고, 고치면 몇 초 뒤 자동으로 올라갑니다. 기기마다 고친 항목을 하나씩 비교해 합치므로 서로 지워지지 않습니다. 동기화할 때마다 엑셀 파일(대표기도자_종합관리_섭외함.xlsx)도 내 드라이브에 새로 저장됩니다.</p>
+      <button class="btn small ghost danger" id="gsOff" type="button" hidden style="align-self:flex-start">연결 해제 (이 기기의 로그인 정보 삭제)</button>
+    </div>
+    <div class="grp">
+      <h4>엑셀</h4>
+      <div class="row"><button class="btn" id="setImport" type="button">엑셀 불러오기</button><button class="btn" id="setExport" type="button">엑셀 내려받기</button></div>
+      <p class="note" style="margin:0">불러오면 이력은 합치고, 이 앱에서 쓴 메모와 섭외 기록은 그대로 둡니다. 드라이브의 엑셀을 직접 고쳤다면 내려받아서 여기서 다시 불러오면 반영됩니다.</p>
+    </div>
+    <div class="grp">
+      <h4>AI (Gemini)</h4>
+      <label class="note" for="aiKeyIn">Gemini API 키</label>
+      <div class="row" style="display:flex;gap:6px;flex-wrap:nowrap"><input type="password" id="aiKeyIn" placeholder="AIza…" autocomplete="off" spellcheck="false" style="flex:1"><a class="btn klink" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" title="Google AI Studio에서 API 키 확인·발급" aria-label="Google AI Studio에서 API 키 확인·발급"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M14 3h7v7h-2V6.41l-9.29 9.3-1.42-1.42 9.3-9.29H14V3zM5 5h6v2H7v10h10v-4h2v6H5V5z"/></svg> 키 확인</a></div>
+      <div class="row"><button class="btn small" id="aiKeySave" type="button">키 저장</button><span class="msg" id="aiKeyMsg"></span></div>
+      <p class="note" style="margin:0">aistudio.google.com 에서 무료로 발급합니다. 키는 이 기기에만 저장되고, 같은 주소의 늘메모에 넣은 키가 있으면 그것을 씁니다. AI에게 물으면 후보의 이름과 기도 이력, 특이사항이 구글로 전송됩니다.</p>
+    </div>
+    <div class="grp">
+      <h4>이 기기 데이터</h4>
+      <div class="row"><button class="btn small ghost danger" id="wipe" type="button">이 기기의 데이터 지우기</button></div>
+    </div>
+  </div>
+</dialog>
+
+<aside id="aiPanel" class="aipanel" aria-label="AI에게 묻기" hidden>
+  <div class="dlg aidlg">
+    <h3>AI에게 묻기 <span style="display:flex;gap:6px"><button class="btn small ghost" id="aiSide" type="button" title="왼쪽·오른쪽 바꾸기">좌우 바꾸기</button><button class="btn small" id="aiX" type="button">닫기</button></span></h3>
+    <div class="row" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+      <label class="note" for="aiDate">기준 주일</label><input type="date" id="aiDate">
+      <select id="aiMode" aria-label="예배 종류"><option value="sun">주일예배</option><option value="sp">특별예배</option></select>
+    </div>
+    <div class="qs">
+      <button class="btn small" type="button" data-q="이 주일 1·2·3부에 세울 사람을 한 명씩 추천하고, 각각 왜 그 부에 맞는지 알려 줘.">1·2·3부 추천</button>
+      <button class="btn small" type="button" data-q="앞으로 4주 동안 1·2·3부 순서를 짜 줘. 같은 사람이 두 번 들어가지 않게 해 줘.">4주 순서 짜기</button>
+      <button class="btn small" type="button" data-q="추천 1순위 세 분께 보낼 정중한 대표기도 부탁 문자를 각각 짧게 써 줘. 날짜와 몇 부인지 넣어 줘.">섭외 문자 초안</button>
+      <button class="btn small" type="button" data-q="특이사항 때문에 연락 전에 확인해야 할 분들을 정리해 줘.">확인 필요한 분</button>
+    </div>
+    <textarea id="aiQ" placeholder="예: 성가대원은 빼고 12/13 추천해 줘"></textarea>
+    <div class="row" style="display:flex;justify-content:flex-end"><button class="btn primary" id="aiGo" type="button">묻기</button></div>
+    <div id="aiOut"></div>
+  </div>
+</aside>
+
+<script>
+const DAY = 864e5;
+const pad = n=>String(n).padStart(2,'0');
+const iso = d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const parse = s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const todayIso = iso(new Date());
+const short = s=>{const [y,m,d]=s.split('-');return `${y.slice(2)}.${m}.${d}`};
+function nextSunday(from){const d=parse(from);d.setDate(d.getDate()+((7-d.getDay())%7));return iso(d)}
+function addDays(s,n){const d=parse(s);d.setDate(d.getDate()+n);return iso(d)}
+function daysBetween(a,b){return Math.round((parse(b)-parse(a))/DAY)}
+
+function el(tag,attrs,...kids){const e=document.createElement(tag);
+  if(attrs)for(const[k,v]of Object.entries(attrs)){if(v==null||v===false)continue;
+    if(k==='class')e.className=v;else if(k.startsWith('on'))e.addEventListener(k.slice(2),v);else if(k==='text')e.textContent=v;else e.setAttribute(k,v===true?'':v)}
+  for(const k of kids.flat()){if(k==null||k===false)continue;e.append(k instanceof Node?k:document.createTextNode(String(k)))}
+  return e}
+const pill=(t,cls='')=>el('span',{class:'pill '+cls},t);
+
+/* ---------- state ---------- */
+const S = {neverDays:1460, ev:'', assigns:new Map(), more:false};
+
+/* ---------- history ---------- */
+function sunHist(name){
+  const p=byName.get(name); const out=(p?p.h:[]).map(([d,pt])=>({d,part:pt,src:'xl'}));
+  for(const a of S.assigns.values()) if(a.name===name&&a.kind==='sun'&&a.status==='확정'&&!out.some(o=>o.d===a.date)) out.push({d:a.date,part:+a.part,src:'app'});
+  return out.sort((a,b)=>a.d<b.d?-1:1);
+}
+function spHist(name){
+  const p=spByName.get(name); const out=(p?p.h:[]).map(([d,pt])=>({d,part:pt,src:'xl',ev:''}));
+  for(const a of S.assigns.values()) if(a.name===name&&a.kind==='sp'&&a.status==='확정'&&!out.some(o=>o.d===a.date)) out.push({d:a.date,ev:a.part,src:'app'});
+  return out.sort((a,b)=>a.d<b.d?-1:1);
+}
+function activeAssign(name,kind){ // 오늘 이후 진행 중인 섭외
+  return [...S.assigns.values()].filter(a=>a.name===name&&a.kind===kind&&a.status!=='고사'&&a.date>=todayIso).sort((a,b)=>a.date<b.date?-1:1)[0];
+}
+function declinesInYear(name,Y){return [...S.assigns.values()].filter(a=>a.name===name&&a.status==='고사'&&a.date.startsWith(String(Y)))}
+
+/* ---------- 부 선호 ---------- */
+function prefs(p){
+  const t=(p.att+' | '+p.ex);
+  const attend=new Set(),can=new Set(),only=new Set(),choir=new Set();
+  for(const m of t.matchAll(/(\d)\s*부\s*(?:예배)?\s*(?:드리|예배$|예배\s|예배\n)/g)) attend.add(+m[1]);
+  if(/^\s*[123]부\s*예배\s*$/.test(p.att)) attend.add(+p.att.trim()[0]);
+  for(const m of t.matchAll(/([123](?:\s*[.,]\s*[123])*)\s*부\s*(?:에\s*기도|에)?\s*(만)?\s*(가능|부탁|아무거나|상관없이)/g)){
+    const ds=m[1].match(/[123]/g).map(Number); ds.forEach(d=>can.add(d)); if(m[2]) ds.forEach(d=>only.add(d));
+  }
+  for(const m of t.matchAll(/(\d)\s*부\s*(?:성가대|챔버|자막|안내|예배중보|중보)/g)) choir.add(+m[1]);
+  const cnt={1:0,2:0,3:0}; p.h.forEach(([,pt])=>cnt[pt]++);
+  const tot=p.h.length; let usual=null;
+  if(tot>=2){const best=[1,2,3].sort((a,b)=>cnt[b]-cnt[a])[0]; if(cnt[best]/tot>=0.6) usual=best;}
+  return {attend,can,only,choir,cnt,usual};
+}
+function fit(p,part){
+  const f=prefs(p); const r=[];
+  if(f.only.size&&!f.only.has(part)) return {score:-500,tag:'poor',why:[...f.only].join(',')+'부만 가능'};
+  if(f.can.has(part)) return {score:400,tag:'good',why:part+'부 가능하다고 하심'};
+  if(f.can.size&&!f.can.has(part)&&!f.attend.has(part)) return {score:-300,tag:'poor',why:[...f.can].join(',')+'부를 원하심'};
+  if(f.attend.has(part)) return {score:300,tag:'good',why:part+'부 예배 참석'};
+  if(f.attend.size&&!f.attend.has(part)) return {score:-150,tag:'meh',why:[...f.attend].join(',')+'부 예배 참석'};
+  if(f.usual===part) return {score:150,tag:'good',why:'주로 '+part+'부에서 기도'};
+  if(f.usual&&f.usual!==part) return {score:-80,tag:'meh',why:'주로 '+f.usual+'부에서 기도'};
+  return {score:0,tag:'',why:''};
+}
+
+/* ---------- 주일 자격 ---------- */
+const CAUTION=/건강상|기도\s*제외|기도못|기도 못|은퇴|투병|어려움|부담|고사|재확인|연기|못나오|쉼/;
+function sunStatus(p,Y){
+  const ov=ovOf(p.n);
+  const st=p.st||''; const reasons=[]; let level='ok'; let tagNote='';
+  const set=(l,r)=>{const order={ok:0,caution:1,done:2,excluded:3}; if(order[l]>order[level])level=l; if(r)reasons.push(r)};
+  if(ov.exclude) set('excluded','기도 제외'+(ov.exReason?': '+ov.exReason:''));
+  const pThis=ov.passes.find(x=>x.y===Y); if(pThis) set('excluded',Y+'년 패스'+(pThis.r?': '+pThis.r:''));
+  const pPrev=pThis?null:ov.passes.filter(x=>x.y<Y).sort((a,b)=>b.y-a.y)[0]; const passNote=pPrev?pPrev.y+'년 패스: '+(pPrev.r||'사유 없음'):'';
+  if(st.startsWith('제외')) set('excluded','영구 제외'+(st.match(/\((.+)\)/)?' ('+st.match(/\((.+)\)/)[1]+')':''));
+  else if(st==='섭외제외') set('excluded','장로 - 특별예배 대상');
+  else if(st==='협동전도사') set('excluded','협동전도사 - 주일 대표기도 미섭외');
+  else if(st.startsWith('한시제외')) { if(Y<=2026) set('excluded','2026 한시제외'+(st.match(/\((.+)\)/)?' ('+st.match(/\((.+)\)/)[1]+')':'')); else set('caution','2026 한시제외였음 - 재확인'); }
+  else if(st==='27년이월') { if(Y<=2026) set('excluded','2027년으로 이월'); else tagNote='2026에서 이월'; }
+  else if(st==='26신임유예') { if(Y<=2026) set('excluded','26 신임 1년 유예'); else tagNote='26 신임 · 2027부터'; }
+  const t=p.att+' | '+p.ex;
+  if(/주일\s*대표기도\s*제외/.test(t)) set('excluded',(t.match(/(안수집사|목양장로|협동전도사)/)||['특별예배 대상'])[0]+' - 주일 제외');
+  else if(CAUTION.test(t)) set('caution', t.split(/\s*\|\s*|\n/).filter(s=>CAUTION.test(s))[0]);
+  const dec=declinesInYear(p.n,Y); if(dec.length) set('caution',dec.map(a=>short(a.date)+' 고사').join(', '));
+  const hist=sunHist(p.n); const yc=hist.filter(h=>h.d.startsWith(String(Y))).length;
+  if(yc>0||(st==='2026기도완료'&&Y===2026)) set('done',Y+'년 기도 '+(yc||1)+'회');
+  const act=activeAssign(p.n,'sun'); if(act) set('done','섭외 진행중 ('+short(act.date)+' '+act.part+'부 · '+act.status+')');
+  return {level,reasons,tagNote,passNote,hist,yc,ov};
+}
+function lastOf(hist,before){const h=hist.filter(x=>!before||x.d<before);return h[h.length-1]}
+
+function recommend(part,date){
+  const Y=+date.slice(0,4); const ok=[],caution=[];
+  for(const p of SUN){
+    const s=sunStatus(p,Y); if(s.level==='done'||s.level==='excluded') continue;
+    const last=lastOf(s.hist,date); const gap=last?daysBetween(last.d,date):null;
+    const f=fit(p,part);
+    const item={p,s,last,gap,f,score:(gap==null?S.neverDays:Math.min(gap,5000))+f.score};
+    (s.level==='caution'?caution:ok).push(item);
+  }
+  ok.sort((a,b)=>b.score-a.score); caution.sort((a,b)=>b.score-a.score);
+  return {ok,caution};
+}
+
+/* ---------- 특별 ---------- */
+function spRows(date){
+  return SP.map(p=>{
+    const hist=spHist(p.n); const last=lastOf(hist,null);
+    const yr=hist.filter(h=>daysBetween(h.d,date)<=365&&h.d<=date).length;
+    const act=activeAssign(p.n,'sp');
+    const ov=ovOf(p.n);
+    const retired=/은퇴|명예/.test(p.rank);
+    const caution=/x/i.test(p.guide)?'안내 x 표시':'';
+    return {p,hist,last,yr,act,ov,retired,caution};
+  });
+}
+
+
+/* ---------- 저장소 (이 기기) ---------- */
+const LS={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+const now=()=>Date.now();
+const uid=()=>now().toString(36)+Math.random().toString(36).slice(2,7);
+function keyOf(name){let h=0;for(const c of name)h=(h*31+c.codePointAt(0))>>>0;return 'p'+h.toString(36)}
+let D=(()=>{try{const j=JSON.parse(LS.get('pr-db')||'null');if(j&&j.people)return j}catch(e){}return {people:{},sp:{},assigns:{},meta:{},mod:0}})();
+let SUN=[],SP=[],byName=new Map(),spByName=new Map();
+function rebuild(){
+  SUN=Object.values(D.people).filter(p=>!p.x).sort((a,b)=>(a.o??0)-(b.o??0));
+  SP=Object.values(D.sp).filter(p=>!p.x).sort((a,b)=>(a.o??0)-(b.o??0));
+  byName=new Map(SUN.map(p=>[p.n,p]));spByName=new Map(SP.map(p=>[p.n,p]));
+  S.assigns=new Map(Object.values(D.assigns).filter(a=>!a.x).map(a=>[a.id,a]));
+}
+let persistT=0;
+function persist(){LS.set('pr-db',JSON.stringify(D))}
+function changed(){D.mod=Math.max(now(),(D.mod||0)+1);rebuild();render();clearTimeout(persistT);persistT=setTimeout(persist,200);schedSync()}
+function ovOf(name){const p=byName.get(name)||{},s=spByName.get(name)||{};return {memo:p.memo||s.memo||'',exclude:!!(p.exclude||s.exclude),exReason:p.exReason||s.exReason||'',exAt:p.exAt||s.exAt||'',passes:p.passes||s.passes||[]}}
+function saveAssign(id,data){
+  if(!id)id='a'+uid();
+  const prev=D.assigns[id]||{id};D.assigns[id]={...prev,...data,id,u:now()};changed();
+}
+function delAssign(id){if(D.assigns[id]){D.assigns[id]={...D.assigns[id],x:1,u:now()};changed()}}
+function savePerson(name,data){
+  for(const col of [D.people,D.sp]){const k=keyOf(name);if(col[k])col[k]={...col[k],...data,u:now()}}
+  changed();
+}
+function flash(msg,kind){const b=document.getElementById('dbBanner');b.hidden=false;b.className='banner'+(kind==='ok'?' ok':'');b.textContent=msg;clearTimeout(flash.t);flash.t=setTimeout(()=>{b.hidden=true},6000)}
+
+/* ---------- 병합 (항목 단위, 늘메모 방식) ---------- */
+function mergeH(a,b){const m=new Map();for(const h of [...(a||[]),...(b||[])])if(!m.has(h[0]))m.set(h[0],h);return [...m.values()].sort((x,y)=>x[0]<y[0]?-1:1)}
+function mergeCol(A,B,withH){const out={};for(const id of new Set([...Object.keys(A||{}),...Object.keys(B||{})])){const a=A[id],b=B[id];
+  if(!a){out[id]=b;continue}if(!b){out[id]=a;continue}
+  const w=(a.u||0)>=(b.u||0)?a:b;out[id]=withH?{...w,h:mergeH(a.h,b.h)}:w}return out}
+function mergeDb(a,b){return {people:mergeCol(a.people,b.people,true),sp:mergeCol(a.sp,b.sp,true),assigns:mergeCol(a.assigns,b.assigns,false),
+  meta:((a.meta||{}).u||0)>=((b.meta||{}).u||0)?(a.meta||{}):(b.meta||{}),mod:Math.max(a.mod||0,b.mod||0)}}
+const sig=o=>{const s=JSON.stringify([o.people,o.sp,o.assigns,o.meta]);let h=0;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))|0;return h+':'+s.length};
+
+/* ---------- 엑셀 읽기 ---------- */
+let xlsxP=null;
+function loadXLSX(){if(window.XLSX)return Promise.resolve();if(!xlsxP)xlsxP=new Promise((res,rej)=>{const s=document.createElement('script');s.src='./xlsx.full.min.js';s.onload=res;s.onerror=()=>{xlsxP=null;rej(new Error('엑셀 도구를 불러오지 못했습니다. 인터넷 연결을 확인해 주세요'))};document.head.append(s)});return xlsxP}
+const clean=v=>v==null?'':String(v).trim();
+function cellDate(v){
+  if(v==null||v==='')return null;
+  if(typeof v==='number'){const c=XLSX.SSF.parse_date_code(v);return c?`${c.y}-${pad(c.m)}-${pad(c.d)}`:null}
+  const m=String(v).match(/(\d{4})[-./](\d{1,2})[-./](\d{1,2})/);return m?`${m[1]}-${pad(+m[2])}-${pad(+m[3])}`:null;
+}
+function rowsOf(wb,name){const ws=wb.Sheets[name];return ws?XLSX.utils.sheet_to_json(ws,{header:1,raw:true,defval:null}):null}
+function headerIdx(rows){for(let i=0;i<Math.min(rows.length,6);i++)if(rows[i]&&rows[i].some(c=>clean(c)==='이름'))return i;return -1}
+const fmtPasses=ps=>(ps||[]).slice().sort((a,b)=>b.y-a.y).map(x=>x.y+': '+(x.r||'')+(x.d?' ('+x.d+')':'')).join(' | ');
+function parsePasses(v){const out=[];for(const seg of clean(v).split(/\s*\|\s*/)){const m=seg.match(/^(\d{4}):\s*(.*?)(?:\s*\((\d{4}-\d\d-\d\d)\))?$/);if(m)out.push({y:+m[1],r:m[2],d:m[3]||''})}return out}
+function parseWorkbook(wb){
+  const out={people:{},sp:{},assigns:{}};const t=now();
+  const histCells=(row,years,p,extra)=>{for(const [i,y] of years){const v=row[i];if(v==null||v==='')continue;
+    for(const part of String(v).split('\n')){const m=part.trim().match(/^(\d\d)-(\d\d) (\d)부$/);
+      if(m){const h=[`${y}-${m[1]}-${m[2]}`,+m[3]];if(!p.h.some(x=>x[0]===h[0]))p.h.push(h)}else if(part.trim()&&extra)extra.push(y+': '+part.trim())}}};
+  const addNote=(p,k,v)=>{v=clean(v);if(!v)return;const segs=p[k]?p[k].split(/\s*\|\s*/):[];for(const s of v.split(/\s*\|\s*/))if(s&&!segs.includes(s))segs.push(s);p[k]=segs.join(' | ')};
+  // 주일
+  const r1=rowsOf(wb,'주일대표기도_이력');
+  if(!r1)throw new Error('"주일대표기도_이력" 시트를 찾지 못했습니다. 대표기도자 종합관리 엑셀이 맞는지 확인해 주세요');
+  const hi=headerIdx(r1),H=r1[hi].map(clean),col=n=>H.indexOf(n);
+  const years=H.map((h,i)=>[i,h]).filter(([,h])=>/^\d{4}$/.test(h)).map(([i,h])=>[i,+h]);
+  let o=0;
+  for(const r of r1.slice(hi+1)){const n=clean(r[col('이름')]);if(!n)continue;const k=keyOf(n);
+    let p=out.people[k];if(!p)p=out.people[k]={id:k,n,g:[],role:clean(r[col('목자역할')]),st:clean(r[col('현재상태')]),h:[],att:'',ex:'',mj:'',bigo:'',memo:'',exclude:false,o:o++,u:t};
+    const g=clean(r[col('구분')]);for(const x of g.split(/[·,]/))if(x&&!p.g.includes(x))p.g.push(x);
+    const extra=[];histCells(r,years,p,extra);
+    addNote(p,'att',r[col('참석예배·봉사')]);addNote(p,'ex',r[col('제외·특이사유')]);if(extra.length)addNote(p,'ex',extra.join(' '));
+    if(col('목장')>=0&&clean(r[col('목장')]))p.mj=clean(r[col('목장')]);
+    if(col('비고')>=0&&clean(r[col('비고')]))p.bigo=clean(r[col('비고')]);
+    if(col('앱메모')>=0&&clean(r[col('앱메모')]))p.memo=clean(r[col('앱메모')]);
+    if(col('추천제외')>=0)p.exclude=/^(o|y|예|1|true|제외)$/i.test(clean(r[col('추천제외')]));
+    if(col('제외사유')>=0&&clean(r[col('제외사유')]))p.exReason=clean(r[col('제외사유')]);
+    if(col('패스기록')>=0)p.passes=parsePasses(r[col('패스기록')]);
+  }
+  // 역대 이력 보충
+  const r2=rowsOf(wb,'역대전체_기도이력');
+  if(r2){const h2=headerIdx(r2),H2=r2[h2].map(clean),y2=H2.map((h,i)=>[i,h]).filter(([,h])=>/^\d{4}$/.test(h)).map(([i,h])=>[i,+h]);
+    for(const r of r2.slice(h2+1)){const p=out.people[keyOf(clean(r[0]))];if(p)histCells(r,y2,p,null)}}
+  // 목장·비고
+  const r3=rowsOf(wb,'통합명단');
+  if(r3){const h3=headerIdx(r3),H3=r3[h3].map(clean),ni=H3.indexOf('이름'),mi=H3.indexOf('목장'),bi=H3.indexOf('직분/비고');
+    for(const r of r3.slice(h3+1)){const p=out.people[keyOf(clean(r[ni]))];if(!p)continue;if(mi>=0&&!p.mj)p.mj=clean(r[mi]);if(bi>=0&&!p.bigo)p.bigo=clean(r[bi])}}
+  // 장로는 주일 명단에서 빼고 특별예배로
+  const elderParts={};
+  for(const [k,p] of Object.entries(out.people)){if(p.g.includes('장로')){elderParts[p.n]=Object.fromEntries(p.h);if(p.g.length===1)delete out.people[k]}}
+  for(const p of Object.values(out.people))p.h.sort((a,b)=>a[0]<b[0]?-1:1);
+  // 특별
+  const r4=rowsOf(wb,'특별예배_특새기록');
+  if(r4){const h4=headerIdx(r4),H4=r4[h4].map(clean),c4=n=>H4.indexOf(n);const dcols=H4.map((h,i)=>[i,h]).filter(([,h])=>/^\d+차$/.test(h)).map(([i])=>i);o=0;
+    for(const r of r4.slice(h4+1)){const n=clean(r[c4('이름')]);if(!n)continue;const k=keyOf(n);
+      const h=[];for(const i of dcols){const d=cellDate(r[i]);if(d&&!h.some(x=>x[0]===d))h.push([d,(elderParts[n]||{})[d]||null])}
+      out.sp[k]={id:k,n,rank:clean(r[c4('직분')]),att:clean(r[c4('참석예배')]),guide:clean(r[c4('안내')]),h,memo:c4('앱메모')>=0?clean(r[c4('앱메모')]):'',exclude:false,o:o++,u:t}}}
+  // 섭외기록 (이 앱이 만든 엑셀)
+  const r5=rowsOf(wb,'섭외기록');
+  if(r5){const h5=headerIdx(r5),H5=r5[h5].map(clean),c5=n=>H5.indexOf(n);
+    for(const r of r5.slice(h5+1)){const id=clean(r[c5('ID')]),d=cellDate(r[c5('날짜')]),n=clean(r[c5('이름')]);if(!id||!d||!n)continue;
+      const kind=clean(r[c5('구분')])==='특별'?'sp':'sun';let part=clean(r[c5('예배')]);if(kind==='sun')part=part.replace(/부$/,'');
+      out.assigns[id]={id,kind,date:d,part,name:n,status:clean(r[c5('상태')])||'연락중',memo:clean(r[c5('메모')]),u:+new Date(clean(r[c5('수정시각')]))||t}}}
+  return out;
+}
+async function importFile(file){
+  try{await loadXLSX();const wb=XLSX.read(await file.arrayBuffer(),{type:'array'});const inc=parseWorkbook(wb);
+    const n1=Object.keys(inc.people).length,n2=Object.keys(inc.sp).length;
+    // 엑셀 내용은 기존 메모·추천제외를 덮지 않고, 이력은 합친다
+    for(const [k,p] of Object.entries(inc.people)){const c=D.people[k];if(c){p.memo=p.memo||c.memo||'';p.exclude=p.exclude||c.exclude;p.exReason=p.exReason||c.exReason||'';p.exAt=p.exAt||c.exAt||'';p.passes=(p.passes&&p.passes.length)?p.passes:(c.passes||[]);p.h=mergeH(c.h,p.h)}}
+    for(const [k,p] of Object.entries(inc.sp)){const c=D.sp[k];if(c){p.memo=p.memo||c.memo||'';p.exclude=p.exclude||c.exclude;p.exReason=p.exReason||c.exReason||'';p.exAt=p.exAt||c.exAt||'';p.passes=(p.passes&&p.passes.length)?p.passes:(c.passes||[]);p.h=mergeH(c.h,p.h)}}
+    D={people:{...D.people,...inc.people},sp:{...D.sp,...inc.sp},assigns:mergeCol(D.assigns,inc.assigns,false),meta:{...D.meta,src:file.name,imported:new Date().toISOString(),u:now()},mod:now()};
+    changed();flash(`엑셀을 불러왔습니다: 주일 ${n1}명 · 특별예배 ${n2}명`,'ok');closeSettings();
+  }catch(e){flash(e.message||'엑셀을 읽지 못했습니다')}
+}
+
+/* ---------- 엑셀 만들기 (원본과 같은 시트 구성) ---------- */
+function buildWorkbook(){
+  const wb=XLSX.utils.book_new();
+  const allYears=new Set();
+  const histFull=p=>mergeH(p.h,Object.values(D.assigns).filter(a=>!a.x&&a.kind==='sun'&&a.name===p.n&&a.status==='확정').map(a=>[a.date,+a.part]));
+  const sunRows=SUN.map(p=>{const h=histFull(p);h.forEach(x=>allYears.add(+x[0].slice(0,4)));return {p,h}});
+  const ys=[...allYears].sort((a,b)=>b-a);
+  const head=['이름','구분','목자역할','현재상태','최근기도일','최근부',...ys.map(String),'총횟수','참석예배·봉사','제외·특이사유','목장','비고','앱메모','추천제외','제외사유','패스기록'];
+  const aoa=[[`주일 대표기도 이력 — 목자·권사 (${SUN.length}명) · 대표기도 섭외함에서 ${new Date().toLocaleString('ko-KR')} 저장`],head];
+  for(const {p,h} of sunRows){const last=h[h.length-1];
+    aoa.push([p.n,p.g.join('·'),p.role,p.st,last?last[0]:'',last?last[1]+'부':'',...ys.map(y=>h.filter(x=>x[0].startsWith(y+'-')).map(x=>x[0].slice(5)+' '+x[1]+'부').join('\n')||null),h.length,p.att,p.ex,p.mj,p.bigo,p.memo||'',p.exclude?'O':'',p.exReason||'',fmtPasses(p.passes)])}
+  const ws1=XLSX.utils.aoa_to_sheet(aoa);ws1['!cols']=[{wch:8},{wch:8},{wch:16},{wch:12},{wch:11},{wch:5},...ys.map(()=>({wch:10})),{wch:6},{wch:22},{wch:30},{wch:14},{wch:8},{wch:20},{wch:6}];
+  XLSX.utils.book_append_sheet(wb,ws1,'주일대표기도_이력');
+  const spFull=p=>mergeH(p.h,Object.values(D.assigns).filter(a=>!a.x&&a.kind==='sp'&&a.name===p.n&&a.status==='확정').map(a=>[a.date,null]));
+  const spR=SP.map(p=>({p,h:spFull(p)}));const mx=Math.max(3,...spR.map(r=>r.h.length));
+  const aoa2=[['특별예배·특새 대표기도 현황 (장로·안수집사)'],['이름','직분','참석예배','안내','총횟수',...Array.from({length:mx},(_,i)=>(i+1)+'차'),'앱메모']];
+  for(const {p,h} of spR)aoa2.push([p.n,p.rank,p.att,p.guide,h.length||null,...Array.from({length:mx},(_,i)=>h[i]?h[i][0]:null),p.memo||'']);
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(aoa2),'특별예배_특새기록');
+  const as=Object.values(D.assigns).filter(a=>!a.x).sort((a,b)=>a.date<b.date?-1:1);
+  const aoa3=[['섭외 기록 (대표기도 섭외함)'],['날짜','구분','예배','이름','상태','메모','수정시각','ID']];
+  for(const a of as)aoa3.push([a.date,a.kind==='sp'?'특별':'주일',a.kind==='sun'?a.part+'부':a.part,a.name,a.status,a.memo||'',new Date(a.u||0).toISOString(),a.id]);
+  const ws3=XLSX.utils.aoa_to_sheet(aoa3);ws3['!cols']=[{wch:11},{wch:6},{wch:14},{wch:8},{wch:7},{wch:30},{wch:22},{wch:16}];
+  XLSX.utils.book_append_sheet(wb,ws3,'섭외기록');
+  return wb;
+}
+const XLSX_NAME='대표기도자_종합관리_섭외함.xlsx';
+async function downloadXlsx(){try{await loadXLSX();XLSX.writeFile(buildWorkbook(),XLSX_NAME)}catch(e){flash(e.message||'엑셀을 만들지 못했습니다')}}
+
+/* ---------- 구글 드라이브 동기화 (늘메모와 같은 방식) ---------- */
+const G_CLIENT_ID='1018031801622-cn7l0cto7jvjbn273ktnnfokg01smj6i.apps.googleusercontent.com';
+const G_SCOPE='https://www.googleapis.com/auth/drive.appdata https://www.googleapis.com/auth/drive.file';
+const GK={tok:'pr-gtoken',hint:'neul-ghint',on:'pr-gsync',time:'pr-gtime',meta:'pr-gmeta'};
+const G_API='https://www.googleapis.com/drive/v3/files',G_UP='https://www.googleapis.com/upload/drive/v3/files',DB_NAME='pr_db.json';
+let gTok=null,gClient=null,gWaiters=[],gBusy=false,gBusyAt=0,gErr='',gTimer=0,gSilent=0;
+let GM=(()=>{try{return JSON.parse(LS.get(GK.meta)||'{}')}catch(e){return {}}})();
+const gmSave=()=>LS.set(GK.meta,JSON.stringify(GM));
+const gOn=()=>LS.get(GK.on)==='1';
+try{const t=JSON.parse(LS.get(GK.tok)||'null');if(t&&t.access_token&&now()<t.expires_at)gTok=t}catch(e){}
+const gIn=()=>!!(gTok&&gTok.access_token&&now()<gTok.expires_at);
+function gLoadScript(){return new Promise((res,rej)=>{
+  const ok=()=>window.google&&google.accounts&&google.accounts.oauth2;if(ok()){res();return}
+  let s=document.getElementById('gis');if(!s){s=document.createElement('script');s.id='gis';s.src='https://accounts.google.com/gsi/client';s.async=true;s.onerror=()=>rej(new Error('구글 로그인 스크립트를 불러오지 못했습니다. 인터넷 연결을 확인해 주세요'));document.head.appendChild(s)}
+  let n=0;const t=setInterval(()=>{if(ok()){clearInterval(t);res()}else if(++n>150){clearInterval(t);rej(new Error('구글 로그인 스크립트를 불러오지 못했습니다'))}},100)})}
+function gWake(tok,err){const w=gWaiters;gWaiters=[];for(const x of w){try{err?x.rej(err):x.res(tok)}catch(e){}}}
+function gGetToken(interactive){return new Promise(async(res,rej)=>{
+  try{await gLoadScript()}catch(e){rej(e);return}
+  if(!gClient)gClient=google.accounts.oauth2.initTokenClient({client_id:G_CLIENT_ID,scope:G_SCOPE,hint:LS.get(GK.hint)||'',
+    callback:r=>{if(r&&r.access_token){gTok={access_token:r.access_token,expires_at:now()+((r.expires_in||3600)*1000)-60000};LS.set(GK.tok,JSON.stringify(gTok));gWake(gTok.access_token,null)}else gWake(null,new Error('로그인 토큰을 받지 못했습니다'))},
+    error_callback:e=>gWake(null,new Error(e&&e.type==='popup_closed'?'로그인 창이 닫혔습니다':'로그인에 실패했습니다'))});
+  if(gIn()){res(gTok.access_token);return}
+  const me={res,rej};gWaiters.push(me);
+  setTimeout(()=>{if(gWaiters.includes(me))gWake(null,new Error('로그인 응답이 없습니다 (시간 초과)'))},interactive?120000:20000);
+  if(gWaiters.length>1)return;
+  try{gClient.requestAccessToken({prompt:interactive?'':'none'})}catch(e){gWake(null,new Error('로그인을 시작할 수 없습니다'))}
+})}
+async function gFetch(tok,url,opt){
+  const o=Object.assign({},opt||{});o.headers=Object.assign({Authorization:'Bearer '+tok},o.headers||{});
+  const r=await fetch(url,o);
+  if(r.status===401){gTok=null;LS.del(GK.tok);throw new Error('로그인이 만료되었습니다. 다시 로그인해 주세요')}
+  if(!r.ok){const e=new Error('드라이브 오류 ('+r.status+')');e.status=r.status;throw e}return r;
+}
+function multipart(meta,body,type){const b='prb'+Math.random().toString(36).slice(2);
+  return {headers:{'Content-Type':'multipart/related; boundary='+b},body:new Blob(['--'+b+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+JSON.stringify(meta)+'\r\n--'+b+'\r\nContent-Type: '+type+'\r\n\r\n',body,'\r\n--'+b+'--'])}}
+async function gFindDb(tok){
+  const j=await(await gFetch(tok,G_API+'?spaces=appDataFolder&pageSize=100&orderBy=createdTime&q='+encodeURIComponent(`name='${DB_NAME}'`)+'&fields='+encodeURIComponent('files(id,appProperties)'))).json();
+  const fs=(j.files||[]).map(f=>({id:f.id,ts:+((f.appProperties||{}).ts||0)})).sort((a,b)=>b.ts-a.ts);
+  for(const d of fs.slice(1))gFetch(tok,G_API+'/'+d.id,{method:'DELETE'}).catch(()=>{});
+  return fs[0]||null;
+}
+async function gPutDb(tok,ex,obj,ts){
+  const meta=ex?{appProperties:{ts:String(ts)}}:{name:DB_NAME,parents:['appDataFolder'],appProperties:{ts:String(ts)}};
+  const mp=multipart(meta,JSON.stringify(obj),'application/json');
+  const j=await(await gFetch(tok,(ex?G_UP+'/'+ex.id:G_UP)+'?uploadType=multipart&fields=id',{method:ex?'PATCH':'POST',headers:mp.headers,body:mp.body})).json();
+  return j.id;
+}
+async function gPutXlsx(tok){
+  await loadXLSX();
+  const buf=XLSX.write(buildWorkbook(),{bookType:'xlsx',type:'array'});
+  const type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+  const id=D.meta.xlsxId;
+  if(id){try{const mp=multipart({},new Blob([buf]),type);
+      const j=await(await gFetch(tok,G_UP+'/'+id+'?uploadType=multipart&fields=id,webViewLink,trashed',{method:'PATCH',headers:mp.headers,body:mp.body})).json();
+      if(!j.trashed){GM.xlsxLink=j.webViewLink;return false}
+    }catch(e){if(e.status!==404&&e.status!==403)throw e}}
+  const mp=multipart({name:XLSX_NAME,mimeType:type},new Blob([buf]),type);
+  const j=await(await gFetch(tok,G_UP+'?uploadType=multipart&fields=id,webViewLink',{method:'POST',headers:mp.headers,body:mp.body})).json();
+  D.meta={...D.meta,xlsxId:j.id,u:now()};GM.xlsxLink=j.webViewLink;return true;
+}
+async function syncRun(tok){
+  const f=await gFindDb(tok);let pulled=false,pushed=false;
+  if(f&&f.ts!==GM.rts){
+    const remote=await(await gFetch(tok,G_API+'/'+f.id+'?alt=media')).json();
+    if(remote&&remote.people){const before=sig(D);D=mergeDb(D,remote);if(sig(D)!==before){pulled=true;rebuild();persist();render()}
+      if(sig(D)!==sig(remote)){const ts=Math.max(now(),f.ts+1);await gPutDb(tok,f,D,ts);GM.rts=ts;pushed=true}else GM.rts=f.ts}
+  }else if(!f||sig(D)!==GM.lsig){const ts=Math.max(now(),(f?f.ts:0)+1);await gPutDb(tok,f,D,ts);GM.rts=ts;pushed=!!SUN.length}
+  GM.lsig=sig(D);
+  if(SUN.length&&(GM.xsig!==sig(D)||!D.meta.xlsxId)){const created=await gPutXlsx(tok);if(created){const f2=await gFindDb(tok);const ts=Math.max(now(),(f2?f2.ts:0)+1);await gPutDb(tok,f2,D,ts);GM.rts=ts;persist()}GM.xsig=sig(D);GM.lsig=sig(D)}
+  gmSave();return {pulled,pushed};
+}
+function gFriendly(m){m=String(m||'');
+  if(/Failed to fetch|NetworkError|Load failed|network/i.test(m))return '구글 드라이브에 연결하지 못했습니다. 인터넷 연결을 확인한 뒤 「지금 동기화」를 눌러 주세요.';
+  if(/\(403\)/.test(m))return '드라이브 접근이 거부되었습니다 (403). 로그인할 때 드라이브 권한 두 가지를 모두 허용했는지 확인해 주세요.';
+  if(/\(429\)/.test(m))return '요청이 너무 많았습니다. 잠시 뒤에 다시 시도해 주세요.';
+  if(/\(5\d\d\)/.test(m))return '구글 서버가 잠시 응답하지 않습니다. 잠시 뒤에 다시 시도해 주세요.';
+  if(/로그인/.test(m)&&!/스크립트/.test(m))return m+(/다시/.test(m)?'':' 「지금 동기화」를 눌러 다시 로그인해 주세요.');
+  return m}
+async function syncNow(){
+  if(gBusy&&now()-gBusyAt<180000)return;gBusy=true;gBusyAt=now();gUi('구글 로그인 확인 중…');
+  try{const tok=await gGetToken(true);LS.set(GK.on,'1');gUi('동기화 중…');const r=await syncRun(tok);
+    LS.set(GK.time,String(now()));gErr='';gUi(`동기화 완료 ✓ ${r.pulled?'드라이브의 변경을 받았고 ':''}엑셀도 드라이브에 저장했습니다. 앞으로 자동으로 동기화됩니다`,'ok');
+  }catch(e){gErr=e.message||'오류';gUi(gFriendly(e.message),'err')}
+  finally{gBusy=false;gUi()}
+}
+async function autoSync(){
+  if(!gOn()||(gBusy&&now()-gBusyAt<180000)||!navigator.onLine||now()<gSilent)return;
+  gBusy=true;gBusyAt=now();gUi();
+  try{const tok=await gGetToken(false);await syncRun(tok);LS.set(GK.time,String(now()));gErr='';gSilent=0}
+  catch(e){gErr=e.message||'오류';gSilent=now()+3*60e3}
+  finally{gBusy=false;gUi()}
+}
+function schedSync(){if(!gOn())return;clearTimeout(gTimer);gTimer=setTimeout(autoSync,4000)}
+function gOff(){LS.del(GK.on);LS.del(GK.tok);gTok=null;GM={};gmSave();gErr='';gUi('연결을 해제했습니다. 이 기기의 데이터는 그대로 남아 있습니다','ok')}
+const gAgo=t=>{const d=now()-t;if(d<45e3)return '방금 전';if(d<36e5)return Math.round(d/6e4)+'분 전';return new Date(t).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'numeric',minute:'2-digit'})};
+function gUi(msg,kind){
+  const on=gOn(),t=+LS.get(GK.time)||0,err=on&&!!gErr&&!gBusy;
+  const b=document.getElementById('bSync');b.dataset.s=gBusy?'busy':!on?'off':err?'warn':'ok';
+  b.title=gBusy?'동기화하는 중…':!on?'구글 드라이브 동기화 (연결 안 됨)':err?'동기화 확인 필요':'동기화됨'+(t?' · '+gAgo(t):'');
+  document.getElementById('bSyncTxt').textContent=gBusy?'동기화 중':!on?'동기화 꺼짐':err?'확인 필요':(t?gAgo(t):'연결됨');
+  const st=document.getElementById('gsState');if(!st)return;
+  st.textContent=gBusy?'동기화하는 중…':!on?'연결되지 않음':err?'확인이 필요합니다':'연결됨'+(t?' · 마지막 동기화 '+gAgo(t):'');
+  const nb=document.getElementById('gsNow');nb.disabled=gBusy;nb.textContent=on?'지금 동기화':'구글 로그인하고 시작';
+  document.getElementById('gsOff').hidden=!on;
+  const xl=document.getElementById('gsXlsx');if(GM.xlsxLink&&/^https:\/\//.test(GM.xlsxLink)){xl.hidden=false;xl.href=GM.xlsxLink}else xl.hidden=true;
+  const m=document.getElementById('gsMsg');if(msg!==undefined){m.textContent=msg;m.className='msg'+(kind?' '+kind:'')}else if(err&&!m.textContent){m.textContent=gFriendly(gErr);m.className='msg err'}
+}
+
+/* ---------- AI (Gemini, 늘메모와 같은 키·모델 전환 방식) ---------- */
+const GMODELS=['gemini-3.1-flash-lite','gemini-3.5-flash-lite','gemini-3.6-flash','gemini-3.8-flash','gemini-2.5-flash'];
+const aiKey=()=>(LS.get('pr-gkey')||LS.get('nm-gkey')||'').trim();
+async function gGen(key,body){
+  const saved=LS.get('pr-gmodel'),list=saved?[saved,...GMODELS.filter(m=>m!==saved)]:GMODELS;let res=null;
+  for(const m of list){const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),60000);
+    try{res=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+m+':generateContent',{method:'POST',signal:ac.signal,headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify(body)})}
+    finally{clearTimeout(tm)}
+    if(res.status===404||res.status===429)continue;if(res.ok)LS.set('pr-gmodel',m);return res}
+  return res;
+}
+function aiContext(){
+  const date=S.date,Y=+date.slice(0,4);const lines=[];
+  if(S.mode==='sun'){
+    for(const part of [1,2,3]){const fx=SUN.filter(p=>p.h.some(([d,pt])=>d===date&&pt===part)).map(p=>p.n);const as=[...S.assigns.values()].filter(a=>a.kind==='sun'&&a.date===date&&+a.part===part).map(a=>a.name+'('+a.status+')');
+      lines.push(`${part}부 현재: ${[...fx,...as].join(', ')||'미정'}`)}
+    const rows=[];for(const p of SUN){const s=sunStatus(p,Y);if(s.level==='done'||s.level==='excluded')continue;const last=lastOf(s.hist,date);const f=prefs(p);
+      rows.push({p,s,last,f,score:last?daysBetween(last.d,date):S.neverDays})}
+    rows.sort((a,b)=>b.score-a.score);
+    lines.push('','후보(마지막 기도가 오래된 순, 최대 60명). 형식: 이름 | 구분 | 최근기도 | 이전기록 | 부별횟수 | 참석·봉사 | 특이사항 | 상태');
+    for(const r of rows.slice(0,60)){const prev=r.s.hist.slice(-4,-1).reverse().map(h=>h.d.slice(2,7)+' '+h.part+'부').join(', ');
+      lines.push([r.p.n,r.p.g.join('·'),r.last?r.last.d+' '+r.last.part+'부':'기도 이력 없음'+(r.p.bigo?'('+r.p.bigo+')':''),prev||'-',[1,2,3].map(k=>k+'부'+r.f.cnt[k]).join('/'),r.p.att||'-',[(r.p.ex&&r.p.ex!==r.p.att?r.p.ex:''),r.s.passNote].filter(Boolean).join(' / ')||'-',r.s.level==='caution'?'확인필요: '+r.s.reasons[0]:'가능'].join(' | '))}
+  }else{
+    lines.push('특별예배 후보 (장로·안수집사). 형식: 이름 | 직분 | 참석예배 | 최근1년횟수 | 기록');
+    for(const r of spRows(date).filter(r=>!r.act&&!r.ov.exclude))lines.push([r.p.n,r.p.rank,r.p.att||'-',r.yr,r.hist.map(h=>h.d).join(', ')||'없음'].join(' | '));
+  }
+  return lines.join('\n');
+}
+async function askAi(q){
+  const out=document.getElementById('aiOut'),key=aiKey();
+  if(!key){out.replaceChildren(el('div',{class:'msg err'},'설정 → AI에서 Gemini API 키를 먼저 넣어 주세요. aistudio.google.com 에서 무료로 발급받을 수 있습니다.'));return}
+  out.replaceChildren(el('div',{class:'note'},'AI가 생각하는 중…'));
+  const sys=`너는 한국 교회의 대표기도자 섭외를 돕는 비서다. 규칙: 주일예배는 매주 1·2·3부 각 1명을 목자·권사 중에서 세운다. 특별예배는 장로·안수집사 중에서 세운다. 같은 해에 이미 기도한 사람은 피하고, 마지막 기도가 오래된 사람을 우선한다. 참석하는 예배 부와 이전에 기도한 부를 보고 맞는 부에 배정한다. 성가대·안내 등 봉사 정보와 건강·고사 같은 특이사항을 고려한다. 아래 자료에 없는 사람은 추천하지 마라. 답은 한국어로 짧고 분명하게, 추천할 때는 "1부: 이름 — 이유" 형식으로 쓴다.`;
+  const body={systemInstruction:{parts:[{text:sys}]},contents:[{role:'user',parts:[{text:`기준 날짜: ${S.date} (${S.mode==='sun'?'주일예배':'특별예배'+(S.ev?' · '+S.ev:'')})\n\n${aiContext()}\n\n요청: ${q}`}]}],generationConfig:{temperature:0.4}};
+  let res;try{res=await gGen(key,body)}catch(e){out.replaceChildren(el('div',{class:'msg err'},'AI에 연결하지 못했습니다. 인터넷 연결을 확인해 주세요'));return}
+  if(!res||!res.ok){let m='';try{m=((await res.json()).error||{}).message||''}catch(e){}
+    out.replaceChildren(el('div',{class:'msg err'},res&&(res.status===400||res.status===401||res.status===403)?'Gemini API 키가 올바르지 않거나 권한이 없습니다':res&&res.status===429?'무료 사용 한도에 걸렸습니다. 잠시 뒤 다시 시도해 주세요':'AI 오류 ('+(res?res.status:'')+') '+m));return}
+  const j=await res.json();const text=((j.candidates||[])[0]?.content?.parts||[]).map(p=>p.text||'').join('').trim()||'(답이 비어 있습니다)';
+  const pool=S.mode==='sun'?SUN:SP;const named=pool.filter(p=>text.includes(p.n));
+  const acts=el('div',{class:'chips',style:'margin-top:10px'});
+  for(const p of named.slice(0,12)){
+    if(S.mode==='sun'){const m=text.match(new RegExp('([123])\\s*부[^\\n]{0,6}'+p.n));const k=m?m[1]:null;
+      acts.append(el('button',{class:'btn small',onclick:()=>{saveAssign(null,{kind:'sun',date:S.date,part:k||String(bestPart(p).k||1),name:p.n,status:'연락중',memo:'AI 추천'});flash(p.n+' 님을 '+(k||bestPart(p).k||1)+'부 연락중으로 기록했습니다','ok')}},(k?k+'부 ':'')+p.n+' 섭외'))}
+    else acts.append(el('button',{class:'btn small',onclick:()=>{saveAssign(null,{kind:'sp',date:S.date,part:S.ev||'특별예배',name:p.n,status:'연락중',memo:'AI 추천'});flash(p.n+' 님을 연락중으로 기록했습니다','ok')}},p.n+' 섭외'));
+  }
+  out.replaceChildren(el('div',{class:'aitext'},text),named.length?acts:'');
+}
+
+/* ---------- 일정표 화면 ---------- */
+const WEEKS=9;
+S.start=(()=>{const s=LS.get('pr-start');return s&&/^\d{4}-\d\d-\d\d$/.test(s)?s:addDays(nextSunday(todayIso),-7)})();
+S.panel=null; // {type:'cell',date,part} | {type:'sp',date} | {type:'person',name,back}
+S.tab=LS.get('pr-tab')==='roster'?'roster':'grid';
+S.showCaution=false;S.q='';
+
+function sundays(){const out=[];let d=nextSunday(S.start);for(let i=0;i<WEEKS;i++){out.push(d);d=addDays(d,7)}return out}
+function cellInfo(date,part){
+  const xl=SUN.filter(p=>p.h.some(([d,pt])=>d===date&&pt===part)).map(p=>({name:p.n,kind:'xl'}));
+  const el2=SP.filter(p=>p.h.some(([d,pt])=>d===date&&pt===part)).map(p=>({name:p.n,kind:'elder'}));
+  const as=[...S.assigns.values()].filter(a=>a.kind==='sun'&&a.date===date&&+a.part===part).sort((a,b)=>(a.status==='고사')-(b.status==='고사'));
+  const names=new Set([...xl,...el2].map(x=>x.name));
+  const items=[...xl,...el2,...as.filter(a=>!(names.has(a.name)&&a.status==='확정')).map(a=>({name:a.name,kind:'as',a}))];
+  const filled=xl.length||el2.length||as.some(a=>a.status==='확정');const pending=as.some(a=>a.status==='연락중');
+  return {items,state:filled?'ok':pending?'wait':'none'};
+}
+function weekSp(date){ // 그 주(월~일) 특별예배
+  const from=addDays(date,-6);const out=[];
+  for(const p of SP)for(const [d,pt] of p.h)if(d>=from&&d<=date&&!pt)out.push({d,name:p.n,kind:'xl'});
+  for(const a of S.assigns.values())if(a.kind==='sp'&&a.date>=from&&a.date<=date)out.push({d:a.date,name:a.name,kind:'as',a});
+  return out.sort((a,b)=>a.d<b.d?-1:1);
+}
+function chip(it,date,part){
+  const a=it.a;const st=it.kind==='xl'?'xl':it.kind==='elder'?'elder':a.status==='확정'?'ok':a.status==='고사'?'no':'wait';
+  const label={xl:'',elder:'특별',ok:'확정',wait:'연락중',no:'고사'}[st];
+  return el('button',{class:'nm '+st,title:it.name+(label?' · '+label:''),onclick:e=>{e.stopPropagation();openPanel(it.kind==='as'?{type:'cell',date,part,focus:a.id}:{type:'person',name:it.name})}},
+    el('span',{class:'nmt'},it.name),label?el('small',null,label):null);
+}
+function renderGrid(){
+  const root=document.getElementById('gridBody');const days=sundays();
+  const first=days[0],last=days[days.length-1];
+  const y1=first.slice(0,4),y2=last.slice(0,4);document.getElementById('rangeLbl').textContent=`${y1}년 ${+first.slice(5,7)}월 ${+first.slice(8)}일 ~ ${y2!==y1?y2+'년 ':''}${+last.slice(5,7)}월 ${+last.slice(8)}일`;
+  let ok=0,wait=0,none=0;
+  const tb=el('tbody');
+  const thisSun=nextSunday(todayIso);
+  let prevY='';
+  for(const d of days){
+    const yr=d.slice(0,4);const showY=yr!==prevY;prevY=yr;
+    const past=d<todayIso;const tr=el('tr',{class:(past?'past':'')+(d===thisSun?' now':'')});
+    const dd=parse(d);
+    tr.append(el('th',{scope:'row',class:'dcell'},showY?el('span',{class:'yy'},yr+'년'):null,el('b',null,`${dd.getMonth()+1}/${dd.getDate()}`),el('small',null,d===thisSun?'이번 주일':past?'지난 주일':'주일')));
+    for(const part of [1,2,3]){
+      const c=cellInfo(d,part);if(!past){if(c.state==='ok')ok++;else if(c.state==='wait')wait++;else none++}
+      const td=el('td',{class:'cell s-'+c.state,tabindex:0,role:'button','aria-label':`${d} ${part}부 ${c.items.map(i=>i.name).join(',')||'비어 있음'}`,
+        onclick:()=>openPanel({type:'cell',date:d,part}),onkeydown:e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openPanel({type:'cell',date:d,part})}}});
+      td.append(el('span',{class:'plbl'},part+'부'));
+      if(c.items.length)c.items.forEach(it=>td.append(chip(it,d,part)));
+      else td.append(el('span',{class:'empty'},past?'기록 없음':'+ 추천 보기'));
+      tr.append(td);
+    }
+    const sp=weekSp(d);const td=el('td',{class:'cell spc',tabindex:0,role:'button','aria-label':'특별예배',onclick:()=>openPanel({type:'sp',date:d}),onkeydown:e=>{if(e.key==='Enter'){openPanel({type:'sp',date:d})}}});
+    td.append(el('span',{class:'plbl'},'특별'));
+    if(sp.length)sp.forEach(it=>{const c=chip(it,d,null);c.prepend(el('small',{class:'sd'},it.d.slice(5).replace('-','/')+' '));if(it.kind==='as')c.onclick=e=>{e.stopPropagation();openPanel({type:'sp',date:it.d})};td.append(c)});
+    else td.append(el('span',{class:'empty'},past?'':'+'));
+    tr.append(td);tb.append(tr);
+  }
+  document.getElementById('sumLbl').replaceChildren(pill('세워짐 '+ok,'ok'),pill('연락중 '+wait,'warn'),pill('미정 '+none,''));
+  root.replaceChildren(el('table',{class:'grid'},el('thead',null,el('tr',null,el('th',null,'주일'),el('th',null,'1부'),el('th',null,'2부'),el('th',null,'3부'),el('th',null,'특별예배'))),tb));
+}
+
+/* ---------- 오른쪽 패널 ---------- */
+function openPanel(p){S.resetScroll=true;S.panel=p;S.q='';S.more=false;S.reason=null;renderPanel();setTimeout(()=>{const x=document.querySelector('.panel-x');if(x)x.focus()},30)}
+function closePanel(){S.panel=null;document.getElementById('drawerRoot').replaceChildren()}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.panel)closePanel()});
+function panelShell(title,sub,body,back){
+  const old=document.querySelector('#drawerRoot .drawer');const keep=old?old.scrollTop:0;
+  const d=el('aside',{class:'drawer'+(old?'':' anim'),role:'dialog','aria-label':title});
+  d.append(el('div',{class:'dh'},
+    el('div',{style:'display:flex;gap:8px;align-items:flex-start;min-width:0'},back?el('button',{class:'btn small ghost',onclick:back},'◀'):null,el('div',{style:'min-width:0'},el('h3',null,title),sub?el('div',{class:'note'},sub):null)),
+    el('button',{class:'btn small panel-x',onclick:closePanel},'닫기')),...body);
+  document.getElementById('drawerRoot').replaceChildren(el('div',{class:'scrim',onclick:closePanel}),d);
+  if(old&&!S.resetScroll)d.scrollTop=keep;S.resetScroll=false;
+}
+function statusSelect(a){const sel=el('select',{'aria-label':'섭외 상태',onchange:e=>saveAssign(a.id,{status:e.target.value})});for(const s of ['연락중','확정','고사'])sel.append(el('option',{value:s,selected:a.status===s},s));return sel}
+function delBtn(a){const box=el('span',{class:'confirm'});box.append(el('button',{class:'btn small ghost danger',onclick:()=>box.replaceChildren('삭제할까요?',el('button',{class:'btn small danger',onclick:()=>delAssign(a.id)},'삭제'),el('button',{class:'btn small ghost',onclick:()=>renderPanel()},'취소'))},'삭제'));return box}
+function memoInput(a){return el('input',{value:a.memo||'',placeholder:'메모 (연락 결과 등)',style:'width:100%','aria-label':'메모',onchange:e=>saveAssign(a.id,{memo:e.target.value})})}
+function assnCard(a){
+  const stP=a.status==='확정'?pill('확정','ok'):a.status==='고사'?pill('고사','bad'):pill('연락중','warn');
+  return el('div',{class:'assn'+(a.status==='고사'?' declined':'')},
+    el('div',{class:'row'},el('div',null,el('button',{class:'pname',onclick:()=>openPanel({type:'person',name:a.name,back:S.panel})},a.name),' ',stP),el('div',{style:'display:flex;gap:6px;align-items:center'},statusSelect(a),delBtn(a))),memoInput(a));
+}
+function renderPanel(){
+  const P=S.panel;if(!P)return;
+  if(P.type==='cell')return renderCellPanel(P);
+  if(P.type==='sp')return renderSpPanel(P);
+  if(P.type==='person')return renderPerson(P);
+}
+function agoTxt(g){return g==null?'':g>=365?Math.floor(g/365)+'년 '+Math.floor(g%365/30)+'개월 전':g>=30?Math.floor(g/30)+'개월 전':g+'일 전'}
+function actBox(name,Y,onAssign){
+  const open=S.reason&&S.reason.name===name;
+  return el('div',{class:'acts'},
+    el('button',{class:'btn small primary',onclick:onAssign},'섭외'),
+    el('button',{class:'btn small'+(open&&S.reason.type==='pass'?' on':''),title:Y+'년은 넘기고 내년에 다시 추천',onclick:()=>{S.reason={name,type:'pass',Y};renderPanel();setTimeout(()=>{const i=document.getElementById('rsn');if(i)i.focus()},20)}},'패스'),
+    el('button',{class:'btn small danger'+(open&&S.reason.type==='ex'?' on':''),title:'기도 명단에서 제외',onclick:()=>{S.reason={name,type:'ex',Y};renderPanel();setTimeout(()=>{const i=document.getElementById('rsn');if(i)i.focus()},20)}},'제외'));
+}
+function reasonForm(name,Y){
+  if(!(S.reason&&S.reason.name===name))return null;
+  const t=S.reason.type;const inp=el('input',{id:'rsn',placeholder:t==='pass'?'패스 사유 (예: 건강, 본인 고사, 해외 체류)':'제외 사유 (예: 기도 부담, 은퇴, 교회 옮김)',onkeydown:e=>{if(e.key==='Enter')ok();if(e.key==='Escape'){e.stopPropagation();S.reason=null;renderPanel()}}});
+  const ok=()=>{const r=inp.value.trim();const ov=ovOf(name);S.reason=null;
+    if(t==='pass'){savePerson(name,{passes:[...ov.passes.filter(x=>x.y!==Y),{y:Y,r,d:todayIso}]});flash(`${name} 님은 ${Y}년 추천에서 빼고, ${Y+1}년에 사유와 함께 다시 보여 드립니다`,'ok')}
+    else{savePerson(name,{exclude:true,exReason:r,exAt:todayIso});flash(`${name} 님을 기도 명단에서 제외했습니다. 이름을 누르면 다시 되돌릴 수 있습니다`,'ok')}};
+  return el('div',{class:'rform'},el('div',{class:'note'},t==='pass'?`${Y}년은 넘기고 ${Y+1}년에 다시 추천합니다. 내년 섭외 때 참고할 사유를 적어 주세요.`:'기도 명단에서 제외합니다. 나중에 참고할 사유를 적어 주세요.'),
+    el('div',{style:'display:flex;gap:6px'},inp,el('button',{class:'btn small '+(t==='pass'?'primary':'danger'),onclick:ok},t==='pass'?'패스':'제외'),el('button',{class:'btn small ghost',onclick:()=>{S.reason=null;renderPanel()}},'취소')));
+}
+function filterList(){ /* 검색은 목록만 숨기고 보여서, 입력칸을 다시 그리지 않음 (한글 조합이 끊기지 않게) */
+  const q=(S.q||'').trim();let k=0;const rows=document.querySelectorAll('.drawer .crow[data-s]');
+  rows.forEach(r=>{const m=!q||r.dataset.s.includes(q);const show=m&&(q||S.more||k<40);r.hidden=!show;if(m)k++});
+  const mb=document.getElementById('moreB');if(mb)mb.hidden=!!q||S.more||k<=40;
+}
+function renderCellPanel(P){
+  const {date,part}=P;const Y=+date.slice(0,4);const c=cellInfo(date,part);const dd=parse(date);
+  const body=[];
+  const cur=el('div',{class:'sec'},el('div',{class:'sec-t'},'지금 이 칸'));
+  if(!c.items.length)cur.append(el('div',{class:'note'},'아직 아무도 없습니다. 아래 후보에서 "섭외"를 누르면 연락중으로 들어갑니다.'));
+  for(const it of c.items){if(it.kind==='as')cur.append(assnCard(it.a));else cur.append(el('div',{class:'assn fixed'},el('div',{class:'row'},el('div',null,el('button',{class:'pname',onclick:()=>openPanel({type:'person',name:it.name,back:P})},it.name),' ',pill(it.kind==='elder'?'특별예배 기록':'엑셀 기록','acc')))))}
+  body.push(cur);
+  // 같은 날 다른 칸에 있는 사람은 제외
+  const taken=new Set();for(const k of [1,2,3])cellInfo(date,k).items.forEach(it=>{if(!(it.a&&it.a.status==='고사'))taken.add(it.name)});
+  const rows=[];
+  for(const p of SUN){if(taken.has(p.n))continue;const s=sunStatus(p,Y);if(s.level==='done'||s.level==='excluded')continue;if(s.level==='caution'&&!S.showCaution)continue;
+    const last=lastOf(s.hist,date);const gap=last?daysBetween(last.d,date):null;const f=fit(p,part);
+    rows.push({p,s,last,gap,f,cnt:prefs(p).cnt,score:(gap==null?S.neverDays:Math.min(gap,5000))+f.score})}
+  rows.sort((a,b)=>(a.s.level==='caution')-(b.s.level==='caution')||b.score-a.score);
+  const shown=rows;const hay=r=>[r.p.n,r.p.mj,r.p.role,r.p.att,r.p.ex].join(' ');
+  const tools=el('div',{class:'ptools'},
+    el('input',{id:'pq',placeholder:'이름·목장 검색',value:S.q,oninput:e=>{S.q=e.target.value;filterList()}}),
+    el('label',{class:'note',style:'display:flex;gap:6px;align-items:center'},el('input',{type:'checkbox',id:'pcau',checked:S.showCaution,onchange:e=>{S.showCaution=e.target.checked;renderPanel()}}),'확인 필요한 분도'));
+  const list=el('div',{class:'clist'});
+  shown.forEach((r,i)=>{
+    const p=r.p;const prevs=r.s.hist.filter(h=>h.d<date).slice(-4,-1).reverse();
+    list.append(el('div',{class:'crow','data-s':hay(r),'data-i':i},
+      el('div',{class:'rank'},i+1),
+      el('div',{style:'min-width:0'},
+        el('div',{class:'cline'},el('button',{class:'pname',onclick:()=>openPanel({type:'person',name:p.n,back:P})},p.n),el('span',{class:'note'},p.g.join('·')+(p.mj?' · '+p.mj:''))),
+        el('div',{class:'cmeta'},r.last?el('span',null,'최근 ',el('b',null,short(r.last.d)+' '+r.last.part+'부'),' · '+agoTxt(r.gap)):el('span',null,el('b',null,'기도 이력 없음'),p.bigo?' · '+p.bigo:''),
+          prevs.length?el('span',{class:'note'},' · 이전 '+prevs.map(h=>h.d.slice(2,7).replace('-','.')+' '+h.part+'부').join(', ')):null),
+        el('div',{class:'chips'},
+          r.f.why?pill(r.f.why,r.f.tag==='good'?'ok':r.f.tag==='poor'?'bad':''):null,
+          pill([1,2,3].map(k=>k+'부 '+r.cnt[k]).join(' · ')),
+          r.s.tagNote?pill(r.s.tagNote,'acc'):null,
+          r.s.passNote?pill(r.s.passNote,'warn'):null,
+          r.s.level==='caution'?pill(r.s.reasons[0]||'확인 필요','warn'):null)),
+      actBox(p.n,Y,()=>{saveAssign(null,{kind:'sun',date,part:String(part),name:p.n,status:'연락중',memo:''});flash(`${p.n} 님을 ${+date.slice(5,7)}/${+date.slice(8)} ${part}부 연락중으로 기록했습니다`,'ok')}),
+      reasonForm(p.n,Y)));
+  });
+  list.append(el('button',{class:'btn small ghost',id:'moreB',style:'margin:8px auto',onclick:()=>{S.more=true;filterList()}},'후보 '+shown.length+'명 모두 보기'));
+  body.push(el('div',{class:'sec'},el('div',{class:'sec-t',id:'candCnt'},`추천 후보 ${shown.length}명 · ${Y}년에 아직 기도하지 않은 목자·권사, 오래된 순`),tools,list));
+  setTimeout(filterList,0);
+  panelShell(`${dd.getMonth()+1}월 ${dd.getDate()}일 주일 ${part}부`,'대표기도',body);
+}
+function renderSpPanel(P){
+  const date=P.date;const dd=parse(date);
+  const dateIn=el('input',{type:'date',id:'spDate',value:date,onchange:e=>{if(e.target.value){S.panel={...P,date:e.target.value};renderPanel()}}});
+  const evIn=el('input',{id:'spEv',placeholder:'예배명 (예: 성탄예배, 특새 1일차)',value:S.ev||'',oninput:e=>{S.ev=e.target.value}});
+  const as=[...S.assigns.values()].filter(a=>a.kind==='sp'&&a.date===date);
+  const xl=SP.filter(p=>p.h.some(([d])=>d===date));
+  const cur=el('div',{class:'sec'},el('div',{class:'sec-t'},'이 날 특별예배'));
+  xl.forEach(p=>cur.append(el('div',{class:'assn fixed'},el('div',{class:'row'},el('div',null,el('button',{class:'pname',onclick:()=>openPanel({type:'person',name:p.n,back:P})},p.n),' ',pill('엑셀 기록','acc'))))));
+  as.forEach(a=>cur.append(el('div',null,el('div',{class:'note',style:'margin:4px 0'},a.part||'특별예배'),assnCard(a))));
+  if(!xl.length&&!as.length)cur.append(el('div',{class:'note'},'아직 없습니다. 예배명을 적고 아래 후보에서 "섭외"를 누르세요.'));
+  const taken=new Set([...as.filter(a=>a.status!=='고사').map(a=>a.name),...xl.map(p=>p.n)]);
+  const rows=spRows(date).filter(r=>!taken.has(r.p.n)&&!r.ov.exclude&&!r.ov.passes.some(x=>x.y===+date.slice(0,4))&&(S.showRet||!r.retired))
+    .sort((a,b)=>(!!a.act-!!b.act)||(a.caution?1:0)-(b.caution?1:0)||a.yr-b.yr||((a.last?.d||'')<(b.last?.d||'')?-1:1));
+  const list=el('div',{class:'clist'});
+  rows.forEach((r,i)=>{const p=r.p;list.append(el('div',{class:'crow'},el('div',{class:'rank'},i+1),
+    el('div',{style:'min-width:0'},el('div',{class:'cline'},el('button',{class:'pname',onclick:()=>openPanel({type:'person',name:p.n,back:P})},p.n),el('span',{class:'note'},p.rank)),
+      el('div',{class:'cmeta'},r.last?el('span',null,'최근 ',el('b',null,short(r.last.d)+(r.last.part?' '+r.last.part+'부':''))):el('b',null,'기록 없음'),el('span',{class:'note'},' · 최근 1년 '+r.yr+'회 · 누적 '+r.hist.length+'회')),
+      el('div',{class:'chips'},(()=>{const pp=r.ov.passes.filter(x=>x.y<+date.slice(0,4)).sort((a,b)=>b.y-a.y)[0];return pp?pill(pp.y+'년 패스: '+(pp.r||'사유 없음'),'warn'):null})(),p.att?pill(p.att+' 예배'):null,r.caution?pill(r.caution,'warn'):null,r.act?pill('섭외중 '+short(r.act.date),'warn'):null)),
+    actBox(p.n,+date.slice(0,4),()=>{saveAssign(null,{kind:'sp',date:S.panel.date,part:S.ev||'특별예배',name:p.n,status:'연락중',memo:''});flash(p.n+' 님을 연락중으로 기록했습니다','ok')}),reasonForm(p.n,+date.slice(0,4))))});
+  panelShell('특별예배 대표기도',`${dd.getMonth()+1}월 ${dd.getDate()}일 · 장로·안수집사 중 최근 1년 횟수가 적은 분부터`,[
+    el('div',{class:'ptools'},dateIn,evIn),cur,
+    el('div',{class:'sec'},el('div',{class:'sec-t',style:'display:flex;justify-content:space-between;gap:8px'},'후보 '+rows.length+'명',
+      el('label',{class:'note',style:'display:flex;gap:6px;align-items:center'},el('input',{type:'checkbox',id:'showRet',checked:!!S.showRet,onchange:e=>{S.showRet=e.target.checked;renderPanel()}}),'은퇴·명예장로 포함')),list)]);
+}
+function timeline(hist,fmt){const by={};hist.forEach(h=>{(by[h.d.slice(0,4)]??=[]).push(h)});const t=el('div',{class:'timeline'});
+  Object.keys(by).sort().reverse().forEach(y=>t.append(el('div',{class:'yr'},el('b',null,y),el('span',null,by[y].map(fmt).join(', ')))));return t}
+function renderPerson(P){
+  const n=P.name;const p=byName.get(n);const sp=spByName.get(n);const Y=+(S.panel.date||nextSunday(todayIso)).slice(0,4);const ov=ovOf(n);const body=[];
+  if(p){const s=sunStatus(p,Y),hist=s.hist,last=lastOf(hist,null),prev=hist.length>1?hist[hist.length-2]:null,f=prefs(p);
+    const lv={ok:pill('추천 가능','ok'),caution:pill('확인 필요','warn'),done:pill(Y+' 완료/진행','acc'),excluded:pill('제외','bad')}[s.level];
+    body.push(el('div',{class:'sec'},el('div',{class:'sec-t'},'주일 대표기도'),el('dl',{class:'kv'},
+      el('dt',null,'상태'),el('dd',null,lv,' ',s.reasons.join(' · ')),
+      el('dt',null,'목장·역할'),el('dd',null,[p.mj,p.role,p.bigo].filter(Boolean).join(' / ')||'—'),
+      el('dt',null,'최근 기도일'),el('dd',null,last?`${last.d} (${last.part}부) · ${agoTxt(daysBetween(last.d,todayIso))}`:'기도 이력 없음'),
+      el('dt',null,'이전 기도'),el('dd',null,prev?`${prev.d} (${prev.part}부)`:'—'),
+      el('dt',null,'총 기도'),el('dd',null,hist.length+'회 · '+Y+'년 '+s.yc+'회'),
+      el('dt',null,'부별 횟수'),el('dd',null,[1,2,3].map(k=>k+'부 '+f.cnt[k]+'회').join(' · ')),
+      el('dt',null,'참석·봉사'),el('dd',null,p.att||'—'),
+      el('dt',null,'특이사항'),el('dd',null,p.ex&&p.ex!==p.att?p.ex:'—'),
+      el('dt',null,'엑셀 상태값'),el('dd',null,p.st||'—'))));
+    if(hist.length)body.push(el('div',{class:'sec'},el('div',{class:'sec-t'},'연도별 기도 이력'),timeline(hist,h=>h.d.slice(5).replace('-','/')+' '+h.part+'부'+(h.src==='app'?'*':''))));
+  }
+  if(sp){const hist=spHist(n);body.push(el('div',{class:'sec'},el('div',{class:'sec-t'},'특별예배 대표기도'),el('dl',{class:'kv'},
+    el('dt',null,'직분'),el('dd',null,sp.rank),el('dt',null,'참석예배'),el('dd',null,sp.att||'—'),el('dt',null,'안내'),el('dd',null,sp.guide||'—'),
+    el('dt',null,'기록'),el('dd',null,hist.length?hist.map(h=>h.d+(h.part?' '+h.part+'부':'')+(h.ev?' '+h.ev:'')).join('\n'):'없음'))))}
+  const as=[...S.assigns.values()].filter(a=>a.name===n).sort((a,b)=>a.date<b.date?1:-1);
+  body.push(el('div',{class:'sec'},el('div',{class:'sec-t'},'섭외 기록'),as.length?el('div',{class:'timeline'},...as.map(a=>el('div',{class:'yr',style:'grid-template-columns:72px minmax(0,1fr)'},el('b',null,short(a.date)),el('span',null,(a.kind==='sun'?a.part+'부':a.part)+' · '+a.status+(a.memo?' · '+a.memo:''))))):el('div',{class:'note'},'아직 섭외한 기록이 없습니다.')));
+  const memo=el('textarea',{id:'pmemo',placeholder:'다음 섭외 때 참고할 내용'},ov.memo||'');
+  body.push(el('div',{class:'sec'},el('div',{class:'sec-t'},'메모'),memo,el('div',{style:'display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap'},
+    el('button',{class:'btn small primary',onclick:()=>{savePerson(n,{memo:memo.value});flash('메모를 저장했습니다','ok')}},'메모 저장'),
+    )));
+  const recs=el('div',{class:'sec'},el('div',{class:'sec-t'},'패스·제외 기록'));
+  if(ov.exclude)recs.append(el('div',{class:'assn declined'},el('div',{class:'row'},el('div',null,pill('기도 제외','bad'),' ',ov.exReason||'사유 없음',ov.exAt?el('span',{class:'note'},' · '+ov.exAt):null),
+    el('button',{class:'btn small',onclick:()=>{savePerson(n,{exclude:false});flash(n+' 님을 다시 추천 명단에 넣었습니다','ok')}},'제외 해제'))));
+  for(const x of ov.passes.slice().sort((a,b)=>b.y-a.y))recs.append(el('div',{class:'assn fixed'},el('div',{class:'row'},el('div',null,pill(x.y+'년 패스','warn'),' ',x.r||'사유 없음',x.d?el('span',{class:'note'},' · '+x.d):null),
+    el('button',{class:'btn small ghost danger',onclick:()=>{savePerson(n,{passes:ov.passes.filter(q=>q.y!==x.y)});flash(x.y+'년 패스를 지웠습니다','ok')}},'지우기'))));
+  if(!ov.exclude&&!ov.passes.length)recs.append(el('div',{class:'note'},'없음. 후보 목록에서 "패스"나 "제외"를 누르면 사유와 함께 여기에 남습니다.'));
+  if(!ov.exclude)recs.append(el('div',null,el('button',{class:'btn small ghost danger',onclick:()=>{S.reason={name:n,type:'ex',Y};renderPanel()}},'기도 명단에서 제외…')));
+  if(S.reason&&S.reason.name===n)recs.append(reasonForm(n,Y));
+  body.push(recs);
+  body.push(el('div',{class:'note'},'* 표시는 이 앱에서 "확정"한 기록입니다.'));
+  panelShell(n,[p?p.g.join('·'):'',sp?sp.rank:''].filter(Boolean).join(' · '),body,P.back?()=>{S.panel=P.back;renderPanel()}:null);
+}
+
+/* ---------- 명단 ---------- */
+S.sort=(()=>{try{return JSON.parse(LS.get('pr-sort')||'null')||{k:'o',dir:1}}catch(e){return {k:'o',dir:1}}})();
+function renderRoster(){
+  const Y=+nextSunday(todayIso).slice(0,4);
+  const q=document.getElementById('rq').value.trim(),f=document.getElementById('rf').value,g=document.getElementById('rg').value;
+  const cols=[['n','이름'],['g','구분'],['mj','목장·역할'],['last','최근 기도'],['yc',Y+'년'],['tot','총'],['lv','상태'],[null,'메모·특이사항']];
+  document.getElementById('rhead').replaceChildren(el('tr',null,...cols.map(([k,h])=>{
+    if(!k)return el('th',null,h);const on=S.sort.k===k;
+    return el('th',{'aria-sort':on?(S.sort.dir>0?'ascending':'descending'):'none'},el('button',{class:'sortb'+(on?' on':''),title:'눌러서 정렬 (한 번 더 누르면 반대로)',onclick:()=>{S.sort=on?(S.sort.dir>0?{k,dir:-1}:{k:'o',dir:1}):{k,dir:1};LS.set('pr-sort',JSON.stringify(S.sort));renderRoster()}},h,el('span',{class:'arr'},on?(S.sort.dir>0?' ▲':' ▼'):' ↕')))})));
+  const items=[];const LV={ok:0,caution:1,done:2,excluded:3};
+  if(g!=='sp')for(const p of SUN){if(g!=='all'&&!p.g.includes(g))continue;const s=sunStatus(p,Y);if(f!=='all'&&s.level!==f)continue;
+    const txt=[p.n,p.mj,p.role,p.att,p.ex,p.memo||''].join(' ');if(q&&!txt.includes(q))continue;const last=lastOf(s.hist,null);
+    const lv={ok:pill('추천 가능','ok'),caution:pill('확인 필요','warn'),done:pill(s.reasons.find(r=>r.includes('섭외'))?'섭외 진행중':'올해 완료','acc'),excluded:pill('제외','bad')}[s.level];
+    items.push({key:{o:p.o??0,n:p.n,g:p.g.join('·'),mj:p.mj||p.role||'',last:last?last.d:'',yc:s.yc,tot:s.hist.length,lv:LV[s.level]},
+      tr:el('tr',null,el('td',null,el('button',{class:'pname',onclick:()=>openPanel({type:'person',name:p.n})},p.n)),el('td',null,p.g.join('·')),el('td',null,[p.mj,p.role].filter(Boolean).join(' / ')),
+      el('td',{class:'num'},last?short(last.d)+' '+last.part+'부':'—'),el('td',{class:'num'},s.yc),el('td',{class:'num'},s.hist.length),el('td',null,lv),
+      el('td',{class:'note wrapc'},[p.memo,s.reasons.filter(r=>!/년 기도/.test(r)).join(' · ')||p.att,s.passNote].filter(Boolean).join(' · ')))})}
+  if((g==='all'||g==='sp')&&(f==='all'||f==='ok'))for(const r of spRows(todayIso)){const p=r.p;if(byName.has(p.n)&&g==='all')continue;if(q&&![p.n,p.rank,p.att,p.memo||''].join(' ').includes(q))continue;
+    const yc=r.hist.filter(h=>h.d.startsWith(String(Y))).length;
+    items.push({key:{o:10000+(p.o??0),n:p.n,g:p.rank,mj:p.att||'',last:r.last?r.last.d:'',yc,tot:r.hist.length,lv:4},
+      tr:el('tr',null,el('td',null,el('button',{class:'pname',onclick:()=>openPanel({type:'person',name:p.n})},p.n)),el('td',null,p.rank),el('td',null,p.att?p.att+' 예배':''),
+      el('td',{class:'num'},r.last?short(r.last.d):'—'),el('td',{class:'num'},yc),el('td',{class:'num'},r.hist.length),el('td',null,pill('특별예배','acc')),el('td',{class:'note wrapc'},p.memo||''))})}
+  const {k,dir}=S.sort;
+  items.sort((a,b)=>{const x=a.key[k],y=b.key[k];
+    if(k==='last'){if(!x&&!y)return a.key.o-b.key.o;if(!x)return 1;if(!y)return -1}   /* 기도 이력 없는 분은 항상 맨 아래 */
+    const c=typeof x==='number'?x-y:String(x).localeCompare(String(y),'ko');return (c||a.key.o-b.key.o)*(c?dir:1)});
+  document.getElementById('rbody').replaceChildren(...items.map(i=>i.tr));
+  document.getElementById('rosterCount').textContent=items.length+'명'+(k!=='o'?' · '+cols.find(c=>c[0]===k)[1]+(dir>0?' 오름차순':' 내림차순'):'');
+}
+/* ---------- 공통 렌더 ---------- */
+function render(){
+  const has=SUN.length>0;
+  document.getElementById('onboard').hidden=has;document.getElementById('main').hidden=!has;
+  if(!has)return;
+  document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===S.tab));
+  document.getElementById('tab-grid').hidden=S.tab!=='grid';document.getElementById('tab-roster').hidden=S.tab!=='roster';
+  if(S.tab==='grid')renderGrid();else renderRoster();
+  if(S.panel){const ae=document.activeElement;if(!(ae&&ae.closest&&ae.closest('.drawer')&&/^(INPUT|TEXTAREA)$/.test(ae.tagName)&&ae.type!=='checkbox'))renderPanel()}
+  document.getElementById('srcline').textContent=`목자·권사 ${SUN.length}명 · 장로·안수집사 ${SP.length}명`+(D.meta&&D.meta.src?' · '+D.meta.src:'');
+}
+function shift(n){S.start=addDays(S.start,n*7);LS.set('pr-start',S.start);render()}
+document.getElementById('prevW').onclick=()=>shift(-1);document.getElementById('nextW').onclick=()=>shift(1);
+document.getElementById('prevM').onclick=()=>shift(-WEEKS+1);document.getElementById('nextM').onclick=()=>shift(WEEKS-1);
+document.getElementById('todayB').onclick=()=>{S.start=addDays(nextSunday(todayIso),-7);LS.set('pr-start',S.start);render()};
+document.getElementById('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.tab=b.dataset.tab;LS.set('pr-tab',S.tab);render()});
+['rq','rf','rg'].forEach(id=>document.getElementById(id).addEventListener('input',render));
+
+function bestPart(p){const fs=[1,2,3].map(k=>({k,...fit(p,k)}));const f=prefs(p);fs.sort((a,b)=>b.score-a.score||f.cnt[a.k]-f.cnt[b.k]);
+  if(fs.every(x=>x.score===fs[0].score))return {k:null,why:'부 제한 없음'};return {k:fs[0].k,why:fs[0].why}}
+/* ---------- 버튼 연결 ---------- */
+const $=id=>document.getElementById(id);
+const dlgSet=$('dlgSet'),aiP=$('aiPanel');
+function openSettings(){$('aiKeyIn').value=LS.get('pr-gkey')||'';$('aiKeyMsg').textContent=(!LS.get('pr-gkey')&&LS.get('nm-gkey'))?'늘메모의 키를 쓰는 중':'';gUi();dlgSet.showModal()}
+function closeSettings(){if(dlgSet.open)dlgSet.close()}
+$('bSet').onclick=openSettings;$('setX').onclick=closeSettings;$('bSync').onclick=()=>{openSettings();if(!gOn())return;syncNow()};
+$('gsNow').onclick=syncNow;$('gsOff').onclick=gOff;
+const pick=()=>{$('fXlsx').value='';$('fXlsx').click()};
+$('setImport').onclick=pick;$('obImport').onclick=pick;
+$('fXlsx').onchange=e=>{const f=e.target.files[0];if(f)importFile(f)};
+$('setExport').onclick=downloadXlsx;
+$('obSync').onclick=async()=>{$('obMsg').textContent='구글 로그인 확인 중…';await syncNow();$('obMsg').textContent=SUN.length?'':(gErr?gFriendly(gErr):'드라이브에 아직 저장된 자료가 없습니다. 엑셀 파일을 먼저 불러와 주세요.')};
+$('aiKeySave').onclick=()=>{const v=$('aiKeyIn').value.trim();if(v)LS.set('pr-gkey',v);else LS.del('pr-gkey');$('aiKeyMsg').textContent=v?'저장했습니다':'지웠습니다'};
+let wipeArm=0;$('wipe').onclick=e=>{if(now()-wipeArm>4000){wipeArm=now();e.target.textContent='한 번 더 누르면 지웁니다';return}
+  LS.del('pr-db');LS.del(GK.meta);D={people:{},sp:{},assigns:{},meta:{},mod:0};GM={};rebuild();render();e.target.textContent='이 기기의 데이터 지우기';closeSettings();flash('이 기기의 데이터를 지웠습니다. 드라이브의 자료는 그대로입니다','ok')};
+function aiSideApply(){const r=LS.get('pr-aiside')==='right';aiP.classList.toggle('right',r);document.body.classList.toggle('ai-right',r)}
+function aiToggle(open){aiP.hidden=!open;document.body.classList.toggle('ai-open',open);LS.set('pr-aiopen',open?'1':'');if(open){if(!$('aiDate').value)$('aiDate').value=nextSunday(todayIso);setTimeout(()=>$('aiQ').focus(),30)}}
+$('bAi').onclick=()=>aiToggle(aiP.hidden);$('aiX').onclick=()=>aiToggle(false);
+$('aiSide').onclick=()=>{LS.set('pr-aiside',LS.get('pr-aiside')==='right'?'left':'right');aiSideApply()};
+aiSideApply();if(LS.get('pr-aiopen')==='1')aiToggle(true);
+aiP.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{$('aiQ').value=b.dataset.q;go()});
+function go(){S.date=$('aiDate').value||nextSunday(todayIso);S.mode=$('aiMode').value;const q=$('aiQ').value.trim();if(q)askAi(q)}
+$('aiGo').onclick=go;
+/* ---------- 시작 ---------- */
+S.date=nextSunday(todayIso);S.mode='sun';
+rebuild();render();gUi();
+if(gOn())setTimeout(autoSync,800);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&gOn())autoSync()});
+addEventListener('online',()=>{if(gOn())autoSync()});
+if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){addEventListener('load',()=>navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(()=>{}))}
+
+</script>
+</body>
+</html>
