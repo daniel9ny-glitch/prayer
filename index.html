@@ -1450,7 +1450,7 @@ function aiFullContext(){
 }
 const AI_OPS=['hist_add','hist_del','hist_move','assign_set','assign_del','pass','unpass','exclude','unexclude','memo','phone','event_add','event_del'];
 const AI_SCHEMA={type:'OBJECT',properties:{
-  answer:{type:'STRING',description:'사용자에게 보여 줄 한국어 답. 고칠 것이 있으면 무엇을 고치는지 한두 줄로 요약'},
+  answer:{type:'STRING',description:'사용자에게 보여 줄 한국어 답. 고칠 것이 있으면 "아래처럼 고치겠습니다. 확인하고 적용을 눌러 주세요"처럼 아직 바꾸지 않은 말투로 요약'},
   changes:{type:'ARRAY',description:'사용자가 고치라고 분명히 말했을 때만. 질문이나 추천만 했으면 빈 배열',items:{type:'OBJECT',properties:{
     op:{type:'STRING',enum:AI_OPS},
     name:{type:'STRING',description:'자료에 있는 이름 그대로'},
@@ -1466,6 +1466,7 @@ const AI_SYS=`너는 한국 교회 예배국의 대표기도자 섭외를 돕는
 규칙: 주일 1·2·3부는 각 1명을 목자·권사 중에서 세운다. 특별예배는 장로·안수집사가 기도한다(주일 특별예배는 1·2·3부 모두, @표시가 있으면 그 부만). 평일 특별예배는 예배마다 한 분(*2면 두 분). 같은 해에 이미 기도한 사람은 피하고 마지막 기도가 오래된 사람을 우선한다. 신임 목자는 세워진 해는 쉰다.
 답(answer)은 한국어로 짧고 분명하게 쓴다. 표가 필요하면 줄마다 "날짜 · 부 · 이름" 식으로 쓴다. 자료에 없는 사람이나 날짜를 지어내지 않는다.
 사용자가 적은 날짜와 요일이 달력과 맞지 않으면 달력(위 주일 날짜 목록)을 기준으로 바로잡아 쓰고 answer에 어떻게 바로잡았는지 알린다. 주일 예배(1·2·3부)는 반드시 주일 날짜여야 한다.
+명단에 없는 사람도 사용자가 그날 기도했다고 하면 hist_add로 넣는다(회색으로 표시됨). 날짜는 꼭 YYYY-MM-DD로 쓴다. 아직 적용 전이니 answer에 '바꿨습니다'라고 쓰지 말고 '바꾸겠습니다'라고 쓴다.
 사용자가 기록을 고치거나 섭외·패스·제외·메모·연락처·특별예배 일정을 바꾸라고 분명히 말했을 때만 changes에 넣는다. 추천만 부탁하면 changes는 비운다. 사용자가 "그렇게 섭외해 줘"처럼 앞선 추천을 실행하라고 하면 assign_set으로 넣는다(status 연락중).
 op 설명: hist_add 지난 기도 기록 추가(name,date,part) / hist_del 기록 삭제(name,date) / hist_move 기록 날짜·부 변경(name,date,newDate,newPart) / assign_set 섭외 추가·상태 변경(name,date,part,status) / assign_del 섭외 삭제(name,date) / pass 그해 패스(name,year,text=사유) / unpass / exclude 명단 제외(name,text=사유) / unexclude / memo(name,text) / phone(name,text) / event_add 특별예배 일정 추가(date,newDate=끝날,text=이름) / event_del 일정 삭제(date,text=이름 일부).`;
 
@@ -1484,14 +1485,23 @@ async function askAi(q){
   const j=await res.json();const raw=((j.candidates||[])[0]?.content?.parts||[]).map(p=>p.text||'').join('').trim();
   let r;try{r=JSON.parse(raw)}catch(e){r={answer:raw||'(답이 비어 있습니다)',changes:[]}}
   S.aiHist.push({r:'user',t:q},{r:'model',t:r.answer||''});
-  const plan=(r.changes||[]).map(c=>({...c,...aiCheck(c),on:true})).map(c=>({...c,on:!c.err}));
+  const plan=(r.changes||[]).map(c=>{const chk=aiCheck(c);return {...c,...chk,on:!chk.err}});
   S.aiPlan=plan;renderAiOut(r.answer||'',plan);
 }
 const nmExists=n=>byName.has(n)||spByName.has(n);
+const isExtra=n=>!!n&&!nmExists(n)&&/^[가-힣A-Za-z]{2,6}$/.test(n);
+/* AI가 날짜를 다른 모양으로 줘도 읽음: 2026.4.19 / 4/19 / 4월 19일 / 26-04-19, 없으면 설명(desc)에서 찾음 */
+function normDate(v,alt){for(const s of [v,alt]){if(!s)continue;const t=String(s);let m;
+  if(m=t.match(/(\d{4})\s*[-./년]\s*(\d{1,2})\s*[-./월]\s*(\d{1,2})/))return `${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}`;
+  if(m=t.match(/(?:^|[^\d])(\d{2})-(\d{2})-(\d{2})(?!\d)/))return `20${m[1]}-${m[2]}-${m[3]}`;
+  if(m=t.match(/(\d{1,2})\s*[/월]\s*(\d{1,2})\s*일?/))return `${todayIso.slice(0,4)}-${m[1].padStart(2,'0')}-${m[2].padStart(2,'0')}`}
+  return v}
 const isoOk=d=>/^\d{4}-\d\d-\d\d$/.test(d||'')&&!isNaN(parse(d));
 /* 주일 1·2·3부 기록·섭외인데 날짜가 주일이 아니면 가장 가까운 주일(3일 안)로 바로잡음 */
 function sunFix(d){if(!isoOk(d)||parse(d).getDay()===0)return d;const dw=parse(d).getDay();const b=dw,f=7-dw;return Math.min(b,f)<=3?addDays(d,b<=f?-b:f):d}
 function aiCheck(c){
+  if(c.date||/^(hist|assign|event)/.test(c.op))c.date=normDate(c.date,c.desc);if(c.newDate)c.newDate=normDate(c.newDate);
+  if(c.part)c.part=String(c.part).replace(/\s*부$/,'').trim();if(c.newPart)c.newPart=String(c.newPart).replace(/\s*부$/,'').trim();
   const sunSvc=x=>/^[123]$/.test(x||'')&&!(spByName.has(c.name)&&!byName.has(c.name)&&!evList().some(e=>e.pts&&e.pts.includes(x)));
   const fx=[];
   if(['hist_add','assign_set'].includes(c.op)&&sunSvc(c.part)){const nd=sunFix(c.date);if(nd!==c.date){fx.push(`${mdOf(c.date)}(${wdOf(c.date)}) → ${mdOf(nd)}(주일)`);c.date=nd}}
@@ -1499,13 +1509,14 @@ function aiCheck(c){
   if(fx.length)c.desc=(c.desc||c.op)+' · 요일 바로잡음: '+fx.join(', ');
   const need=(ok,msg)=>ok?null:msg;
   const e=['event_add','event_del'].includes(c.op)?(need(isoOk(c.date),'날짜를 알 수 없음')||need(c.op==='event_del'||c.text,'예배 이름 없음'))
-    :need(nmExists(c.name),'명단에 없는 이름')||(['hist_add','hist_del','hist_move','assign_set','assign_del'].includes(c.op)?need(isoOk(c.date),'날짜를 알 수 없음'):null)
+    :need(nmExists(c.name)||(/^hist_/.test(c.op)&&isExtra(c.name)),'명단에 없는 이름')||(['hist_add','hist_del','hist_move','assign_set','assign_del'].includes(c.op)?need(isoOk(c.date),'날짜를 알 수 없음'):null)
     ||(c.op==='hist_move'?need(isoOk(c.newDate)||c.newPart,'바꿀 날짜·부 없음'):null)
     ||(c.op==='hist_del'||c.op==='hist_move'?need(histOf(c.name).some(h=>h[0]===c.date),'그 날짜 기록이 없음'):null)
     ||(c.op==='assign_del'?need(findAsg(c.name,c.date),'그 날짜 섭외가 없음'):null)
     ||(c.op==='pass'||c.op==='unpass'?need(/^\d{4}$/.test(c.year||''),'연도 없음'):null);
+  if(!e&&/^hist_/.test(c.op)&&isExtra(c.name)&&!/명단에 없는/.test(c.desc||''))c.desc=(c.desc||c.op)+' · 명단에 없는 분이라 회색으로 표시';
   return {err:e||null}}
-const histOf=n=>[...((byName.get(n)||{}).h||[]),...((spByName.get(n)||{}).h||[])];
+const histOf=n=>[...((byName.get(n)||{}).h||[]),...((spByName.get(n)||{}).h||[]),...(((D.meta.extra||{})[n])||[])];
 const findAsg=(n,d)=>[...S.assigns.values()].find(a=>a.name===n&&a.date===d);
 function renderAiOut(answer,plan){
   const out=document.getElementById('aiOut');const kids=[el('div',{class:'aitext'},answer)];
@@ -1525,11 +1536,13 @@ function applyAiPlan(list){
   const keepP=n=>{for(const [col,u] of [[D.people,undo.people],[D.sp,undo.sp]]){const k=keyOf(n);if(col[k]&&!(k in u))u[k]=JSON.parse(JSON.stringify(col[k]))}};
   const keepA=id=>{if(!(id in undo.assigns))undo.assigns[id]=D.assigns[id]?JSON.parse(JSON.stringify(D.assigns[id])):null};
   const upd=(n,f)=>{for(const col of [D.people,D.sp]){const k=keyOf(n);if(col[k])col[k]={...f(col[k],col===D.people),upd:t,u:t}}};
-  const delH=(n,d)=>upd(n,p=>({...p,h:(p.h||[]).filter(x=>x[0]!==d),hDel:[...new Set([...(p.hDel||[]),d])]}));
-  const addH=(n,d,pt)=>{const inSun=byName.has(n)&&/^[123]$/.test(pt||'');const k=keyOf(n);const col=inSun?D.people:(D.sp[k]?D.sp:D.people);if(!col[k])return;
+  const keepX=()=>{if(!('extra' in undo))undo.extra=D.meta.extra?JSON.parse(JSON.stringify(D.meta.extra)):null};
+  const setX=(n,f)=>{keepX();const X={...(D.meta.extra||{})};const h=f(X[n]||[]);if(h.length)X[n]=h;else delete X[n];D.meta={...D.meta,extra:X,u:t}};
+  const delH=(n,d)=>{if(!nmExists(n)){setX(n,h=>h.filter(x=>x[0]!==d));return}upd(n,p=>({...p,h:(p.h||[]).filter(x=>x[0]!==d),hDel:[...new Set([...(p.hDel||[]),d])]}))};
+  const addH=(n,d,pt)=>{if(!nmExists(n)){setX(n,h=>[...h.filter(x=>x[0]!==d),[d,/^[123]$/.test(pt||'')?+pt:null]].sort((a,b)=>a[0]<b[0]?-1:1));return}const inSun=byName.has(n)&&/^[123]$/.test(pt||'');const k=keyOf(n);const col=inSun?D.people:(D.sp[k]?D.sp:D.people);if(!col[k])return;
     const p=col[k];col[k]={...p,h:[...(p.h||[]).filter(x=>x[0]!==d),[d,pt&&/^[123]$/.test(pt)?+pt:null]].sort((a,b)=>a[0]<b[0]?-1:1),hDel:(p.hDel||[]).filter(x=>x!==d),upd:t,u:t}};
   for(const c of list){
-    if(c.name)keepP(c.name);
+    if(c.name&&nmExists(c.name))keepP(c.name);
     switch(c.op){
       case 'hist_add':addH(c.name,c.date,c.part);break;
       case 'hist_del':delH(c.name,c.date);break;
@@ -1565,6 +1578,7 @@ function undoAi(r){const t=now();
     const cur=col[k];const sd=new Set((s.h||[]).map(x=>x[0]));const added=(cur?.h||[]).map(x=>x[0]).filter(d=>!sd.has(d));
     col[k]={...s,hDel:[...new Set([...(s.hDel||[]),...added])].filter(d=>!sd.has(d)),upd:t,u:t}}
   for(const [id,s] of Object.entries(r.undo.assigns||{}))D.assigns[id]=s?{...s,u:t}:{...D.assigns[id],x:1,u:t};
+  if('extra' in r.undo){const m={...D.meta};if(r.undo.extra==null)delete m.extra;else m.extra=r.undo.extra;D.meta=m}
   if('events' in r.undo){const m={...D.meta};if(r.undo.events==null)delete m.events;else m.events=r.undo.events;D.meta=m}
 }
 
