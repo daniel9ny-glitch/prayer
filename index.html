@@ -457,11 +457,12 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
 
     <div class="spg" data-p="msg" data-t="문자 문구" hidden>
       <div class="sbox">
-        <label class="note" for="tplInvite">섭외 문자</label><textarea id="tplInvite" rows="8"></textarea>
+        <label class="note" for="tplInvite">섭외 문자 (주일)</label><textarea id="tplInvite" rows="8"></textarea>
+        <label class="note" for="tplInviteSp">섭외 문자 (특별예배)</label><textarea id="tplInviteSp" rows="8"></textarea>
         <label class="note" for="tplGuide">안내 문자</label><textarea id="tplGuide" rows="8"></textarea>
         <div class="row"><button class="btn primary small" id="tplSave" type="button">저장</button><button class="btn small ghost" id="tplReset" type="button">처음 문구로</button><span class="msg" id="tplMsg"></span></div>
       </div>
-      <p class="note shelp">{이름} {호칭} {월일} {예배} {날짜시간}은 자동으로 바뀝니다. 1부 8시 · 2부 10시 · 3부 12시</p>
+      <p class="note shelp">{이름} {호칭} {월일} {예배} {예배명} {날짜시간}은 자동으로 바뀝니다. 1부 8시 · 2부 10시 · 3부 12시</p>
     </div>
 
     <div class="spg" data-p="ct" data-t="연락처 한꺼번에 넣기" hidden>
@@ -1378,6 +1379,15 @@ invite:`{이름} {호칭}님, 안녕하세요.
 
 늘 교회를 위해 섬겨주심에 감사드리며, 주님의 은혜가 {호칭}님 가정과 사역 위에 함께하시길 기도드립니다.
 감사합니다.`,
+inviteSp:`{이름} {호칭}님, 안녕하세요.
+늘사랑교회 예배국을 섬기는 정우균목사 입니다.
+
+다름아니라 우리 교회에서는 {예배명} 같이 특별한 주일을 맞이하여  대표기도로 {호칭}님들 가운데 섬겨주실 수 있는 분들께 연락을 드리는 가운데 이번 {월일}일 {예배명}이 {호칭}님 순번이시라 연락드렸습니다. 
+
+섬겨주실 예배는 {예배}입니다. 혹시라도 바쁘신 가운데 일정 조율이 필요하시다면, 다른 일정으로 조율할 수 있도록 답장주시면 전화드리도록 하겠습니다.
+
+늘 교회를 위해 섬겨주심에 감사드리며, 주님의 은혜가 {호칭}님 가정과 사역 위에 함께하시길 기도드립니다.
+감사합니다.`,
 guide:`{호칭}님 안녕하세요
 늘사랑교회 예배국을 섬기고 있는 정우균 목사입니다.
 
@@ -1403,11 +1413,13 @@ function fmtPhone(v){const d=String(v??'').replace(/\D/g,'').replace(/^82(?=10)/
   if(/^01\d{8,9}$/.test(d))return d.length===11?d.replace(/(\d{3})(\d{4})(\d{4})/,'$1-$2-$3'):d.replace(/(\d{3})(\d{3})(\d{4})/,'$1-$2-$3');return d}
 function titleOf(name){const p=byName.get(name),s=spByName.get(name);
   if(p&&(p.g||[]).includes('권사'))return '권사';if(p&&(p.g||[]).includes('목자'))return '목자';
-  if(s){if(/장로/.test(s.rank||''))return '장로';if(/집사/.test(s.rank||''))return '집사'}return (p&&p.g&&p.g[0])||''}
+  if(s){if(/장로/.test(s.rank||''))return '장로';if(/안수집사/.test(s.rank||''))return '안수집사';if(/집사/.test(s.rank||''))return '집사'}return (p&&p.g&&p.g[0])||''}
 const hourTxt=h=>h<12?'오전 '+h+'시':h===12?'낮 12시':'오후 '+(h-12)+'시';
-function fillTpl(k,a){const m=+a.date.slice(5,7),d=+a.date.slice(8),t=titleOf(a.name);const sun=a.kind==='sun'||!!a.pt;const pt=a.kind==='sun'?a.part:a.pt;const h=sun?PART_TIME[+pt]:null;const evn=a.kind==='sp'?(a.part||'특별예배'):'';
-  const v={'이름':a.name,'호칭':t,'월일':`${m}/${d}`,'예배':sun?(evn?evn+' ':'')+`${pt}부 ${h}시 예배`:evn,'날짜시간':sun?(evn?`${m}월 ${d}일 ${evn} ${hourTxt(h)} ${pt}부`:`${m}월 ${d}일 ${hourTxt(h)} 주일 ${pt}부`):`${m}월 ${d}일 ${evn}`};
-  return tplOf(k).replace(/\{(이름|호칭|월일|예배|날짜시간)\}/g,(_,x)=>v[x])}
+const josaIGa=w=>{const c=String(w).trim().slice(-1).charCodeAt(0);return c>=0xAC00&&c<=0xD7A3&&(c-0xAC00)%28?'이':'가'};
+function spTitle(name){const s=spByName.get(name);if(s){if(/장로/.test(s.rank||''))return '장로';if(/안수집사/.test(s.rank||''))return '안수집사'}return titleOf(name)}
+function fillTpl(k,a){const m=+a.date.slice(5,7),d=+a.date.slice(8),t=a.kind==='sp'?spTitle(a.name):titleOf(a.name);const sun=a.kind==='sun'||!!a.pt;const pt=a.kind==='sun'?a.part:a.pt;const h=sun?PART_TIME[+pt]:null;const evn=a.kind==='sp'?(a.part||'특별예배'):'';
+  const v={'이름':a.name,'호칭':t,'월일':`${m}/${d}`,'예배명':evn||'특별예배','예배':sun?(k==='inviteSp'?'':(evn?evn+' ':''))+`${pt}부 ${h}시 예배`:evn,'날짜시간':sun?(evn?`${m}월 ${d}일 ${evn} ${hourTxt(h)} ${pt}부`:`${m}월 ${d}일 ${hourTxt(h)} 주일 ${pt}부`):`${m}월 ${d}일 ${evn}`};
+  return tplOf(k).replace(/\{예배명\}이(?=[\s,.])/g,()=>v['예배명']+josaIGa(v['예배명'])).replace(/\{(이름|호칭|월일|예배명|예배|날짜시간)\}/g,(_,x)=>v[x])}
 const sentTxt=a=>{const s=a.sent||{};return [s.invite?'섭외문자 '+s.invite:'',s.guide?'안내문자 '+s.guide:''].filter(Boolean).join(', ')};
 function smsHref(phone,body){return 'sms:'+(phone||'').replace(/[^\d+]/g,'')+'?&body='+encodeURIComponent(body)}
 function markSent(a,k){saveAssign(a.id,{sent:{...(a.sent||{}),[k]:+todayIso.slice(5,7)+'/'+(+todayIso.slice(8))}})}
@@ -1418,7 +1430,7 @@ function msgBar(a){
   const bar=el('div',{class:'msgbar'},b('invite'),b('guide'),st?el('span',{class:'note'},st+' 보냄'):null);
   if(!open)return bar;
   const k=S.msg.k;const phone=ovOf(a.name).phone;
-  const ta=el('textarea',{class:'msgta','aria-label':'문자 내용'},fillTpl(k,a));
+  const ta=el('textarea',{class:'msgta','aria-label':'문자 내용'},fillTpl(k==='invite'&&a.kind==='sp'?'inviteSp':k,a));
   const send=el('a',{class:'btn primary',href:smsHref(phone,ta.value),onclick:()=>{send.href=smsHref(phone,ta.value);setTimeout(()=>markSent(a,k),300)}},'문자 보내기');
   ta.addEventListener('input',()=>{send.href=smsHref(phone,ta.value)});
   return el('div',{class:'msgwrap'},bar,el('div',{class:'msgbox'},
@@ -1785,7 +1797,7 @@ function setSummary(){const on=gOn(),t=+LS.get(GK.time)||0;const o=D.meta&&D.met
 document.querySelectorAll('#dlgSet [data-go]').forEach(b=>b.onclick=()=>{if(b.dataset.go==='ev')evOpen();setPage(b.dataset.go)});
 $('evSave').onclick=evSave;$('evReset').onclick=evReset;
 $('setBack').onclick=()=>setPage('main');
-function openSettings(){setPage('main');renderUpdHistory();$('tplInvite').value=tplOf('invite');$('tplGuide').value=tplOf('guide');$('tplMsg').textContent='';$('ctMatch').replaceChildren();$('aiKeyIn').value=LS.get('pr-gkey')||'';$('aiKeyMsg').textContent=(!LS.get('pr-gkey')&&LS.get('nm-gkey'))?'늘메모의 키를 쓰는 중':'';gUi();dlgSet.showModal()}
+function openSettings(){setPage('main');renderUpdHistory();$('tplInvite').value=tplOf('invite');$('tplInviteSp').value=tplOf('inviteSp');$('tplGuide').value=tplOf('guide');$('tplMsg').textContent='';$('ctMatch').replaceChildren();$('aiKeyIn').value=LS.get('pr-gkey')||'';$('aiKeyMsg').textContent=(!LS.get('pr-gkey')&&LS.get('nm-gkey'))?'늘메모의 키를 쓰는 중':'';gUi();dlgSet.showModal()}
 function closeSettings(){if(dlgSet.open)dlgSet.close()}
 $('bSet').onclick=openSettings;$('setX').onclick=closeSettings;$('bSync').onclick=()=>{openSettings();setPage('sync');if(!gOn())return;syncNow()};
 $('gsNow').onclick=syncNow;$('gsOff').onclick=gOff;
@@ -1817,8 +1829,8 @@ function themeApply(t){LS.set('pr-theme',t);const r=t==='auto'?(matchMedia('(pre
   const m=document.querySelector('meta[name=theme-color]');if(m)m.content=r==='light'?'#ffffff':'#202124';document.querySelectorAll('#themes button').forEach(b=>b.classList.toggle('on',b.dataset.t===t))}
 $('themes').addEventListener('click',e=>{const b=e.target.closest('button');if(b)themeApply(b.dataset.t)});
 themeApply(LS.get('pr-theme')||LS.get('nm-theme')||'auto');
-$('tplSave').onclick=()=>{D.meta={...D.meta,tpl:{invite:$('tplInvite').value,guide:$('tplGuide').value},u:now()};changed();$('tplMsg').textContent='저장했습니다'};
-$('tplReset').onclick=()=>{$('tplInvite').value=TPL_DEF.invite;$('tplGuide').value=TPL_DEF.guide;const m={...D.meta};delete m.tpl;D.meta={...m,u:now()};changed();$('tplMsg').textContent='처음 문구로 되돌렸습니다'};
+$('tplSave').onclick=()=>{D.meta={...D.meta,tpl:{invite:$('tplInvite').value,inviteSp:$('tplInviteSp').value,guide:$('tplGuide').value},u:now()};changed();$('tplMsg').textContent='저장했습니다'};
+$('tplReset').onclick=()=>{$('tplInvite').value=TPL_DEF.invite;$('tplInviteSp').value=TPL_DEF.inviteSp;$('tplGuide').value=TPL_DEF.guide;const m={...D.meta};delete m.tpl;D.meta={...m,u:now()};changed();$('tplMsg').textContent='처음 문구로 되돌렸습니다'};
 $('ctPick').hidden=!canPick();$('ctPick').onclick=pickContactsBulk;
 $('ctVcf').onclick=()=>{$('ctFile').value='';$('ctFile').click()};
 $('ctFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;const list=parseVcf(await f.text());if(!list.length){$('ctMatch').replaceChildren(el('div',{class:'msg err'},'파일에서 연락처를 찾지 못했습니다'));return}showContactMatch(matchContacts(list))};
