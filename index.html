@@ -301,6 +301,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
 .msgta{min-height:220px;font-size:14px;line-height:1.6}
 .msgact{display:flex;justify-content:flex-end;gap:8px}
 .ctrow{display:flex;gap:10px;align-items:center;padding:4px 0}
+.aiplan .ctrow{align-items:flex-start;font-size:14px;line-height:1.5}.aiplan .ctrow input{margin-top:3px}.aiplan .ctrow.bad{opacity:.6}
 .grp textarea{min-height:150px;font-size:13.5px;line-height:1.55}
 /* 설정: 늘메모처럼 첫 화면은 메뉴 목록, 누르면 안쪽 화면 */
 #dlgSet{width:min(460px,calc(100% - 24px));border-radius:20px}
@@ -502,14 +503,16 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
 <aside id="aiPanel" class="aipanel" aria-label="AI에게 묻기" hidden>
   <div class="dlg">
     <div class="dh"><div class="tt" style="padding-left:12px"><h3>AI에게 묻기</h3></div><button class="ib" id="aiSide" type="button" title="왼쪽·오른쪽 바꾸기" aria-label="왼쪽·오른쪽 바꾸기"><svg class="i"><use href="#i-swap"/></svg></button><button class="ib" id="aiX" type="button" title="닫기" aria-label="닫기"><svg class="i"><use href="#i-x"/></svg></button></div>
-    <div class="seg" id="aiSeg"><button type="button" data-m="ask" class="on">질문하기</button><button type="button" data-m="up">기도 데이터 업데이트</button></div>
+    <div class="seg" id="aiSeg"><button type="button" data-m="ask" class="on">묻기·고치기</button><button type="button" data-m="up">기도 데이터 업데이트</button></div>
     <div id="askBox" style="display:flex;flex-direction:column;gap:12px">
-    <div class="aiopts"><input type="date" id="aiDate" aria-label="기준 주일"><select id="aiMode" aria-label="예배 종류"><option value="sun">주일예배</option><option value="sp">특별예배</option></select></div>
+    <div class="aiopts"><label class="note" for="aiDate" style="white-space:nowrap">참고 날짜</label><input type="date" id="aiDate" aria-label="참고 날짜"></div>
     <div class="qs">
-      <button type="button" data-q="이 주일 1·2·3부에 세울 사람을 한 명씩 추천하고, 각각 왜 그 부에 맞는지 알려 줘.">1·2·3부 추천</button>
+      <button type="button" data-q="참고 날짜 주일 1·2·3부에 세울 사람을 한 명씩 추천하고, 각각 왜 그 부에 맞는지 알려 줘.">1·2·3부 추천</button>
       <button type="button" data-q="앞으로 4주 동안 1·2·3부 순서를 짜 줘. 같은 사람이 두 번 들어가지 않게 해 줘.">4주 순서 짜기</button>
       <button type="button" data-q="추천 1순위 세 분께 보낼 정중한 대표기도 부탁 문자를 각각 짧게 써 줘. 날짜와 몇 부인지 넣어 줘.">섭외 문자 초안</button>
       <button type="button" data-q="특이사항 때문에 연락 전에 확인해야 할 분들을 정리해 줘.">확인 필요한 분</button>
+      <button type="button" data-q="올해 아직 기도하지 않은 목자·권사가 몇 명인지, 목장별로 정리해 줘.">올해 안 한 분</button>
+      <button type="button" data-q="기록에 이상한 점(같은 날 같은 부에 두 명, 한 사람이 짧은 사이에 두 번 등)이 있는지 찾아 줘.">기록 점검</button>
     </div>
     </div>
     <div id="upBox" hidden style="display:flex;flex-direction:column;gap:10px">
@@ -518,7 +521,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
       <div class="fchips" id="upFiles"></div>
       <input type="file" id="upFile" accept=".xlsx,.xls,.csv,image/*,.pdf,application/pdf" multiple hidden>
     </div>
-    <textarea id="aiQ" placeholder="예: 성가대원은 빼고 12/13 추천해 줘"></textarea>
+    <textarea id="aiQ" placeholder="묻거나 고칠 것을 적어 주세요. 예: 김봉수 장로님 언제 기도하셨어? / 홍길동 2026-03-08 기록 2부로 바꿔 줘"></textarea>
     <div style="display:flex;justify-content:flex-end"><button class="btn primary" id="aiGo" type="button">묻기</button></div>
     <div id="aiOut"></div>
   </div>
@@ -660,14 +663,21 @@ function rebuild(){
    ① 주일 기록인데 주일이 아닌 날짜이고 7일 안에 주일 기록이 있으면 → 오타로 보고 뺌
    ② 14일 안에 주일 두 번 → 그 칸에 다른 분도 적힌 쪽을 빼고, 둘 다 아니면 앞의 날짜를 뺌 (나중 날짜로 옮긴 것) */
 function cleanHists(){const occ=new Map();const key=(d,pt)=>d+'|'+pt;
+  for(const p of [...SUN,...SP])if(p.hDel&&p.hDel.length&&p.h)p.h=p.h.filter(x=>!p.hDel.includes(x[0])); /* AI·직접 지운 기록 */
   for(const p of SUN)for(const [d,pt] of p.h){const k=key(d,pt);occ.set(k,(occ.get(k)||0)+1)}
   for(const p of SUN){if(!p.h||p.h.length<2)continue;const h=p.h.slice().sort((a,b)=>a[0]<b[0]?-1:1);const drop=new Set();
     const isSun=d=>parse(d).getDay()===0;
     for(const x of h)if(!isSun(x[0])&&h.some(y=>y!==x&&isSun(y[0])&&Math.abs(daysBetween(x[0],y[0]))<=7))drop.add(x);
+    /* ⓪ 주일 기록인데 주일이 아닌 날짜: 옆 해 같은 월/일 주일 기록이 있으면 중복이라 빼고, 아니면 가장 가까운 주일로 고침 */
+    for(let i=0;i<h.length;i++){const x=h[i];if(drop.has(x)||isSun(x[0]))continue;const md=x[0].slice(4),y=+x[0].slice(0,4);
+      if(h.some(z=>z!==x&&isSun(z[0])&&z[0].slice(4)===md&&Math.abs(+z[0].slice(0,4)-y)===1)){drop.add(x);continue}
+      const dw=parse(x[0]).getDay();const back=dw,fwd=7-dw;const nd=addDays(x[0],back<=fwd?-back:fwd);
+      if(h.some(z=>z[0]===nd)){drop.add(x);continue}
+      if(Math.min(back,fwd)<=3){h[i]=[nd,x[1]];p.hFix=[...new Set([...(p.hFix||[]),x[0]+'→'+nd])]}}
     const S2=h.filter(x=>!drop.has(x)&&isSun(x[0]));
     for(let i=0;i+1<S2.length;i++){const a=S2[i],b=S2[i+1];if(daysBetween(a[0],b[0])>14)continue;
       const ca=(occ.get(key(a[0],a[1]))||0)>1,cb=(occ.get(key(b[0],b[1]))||0)>1;drop.add(cb&&!ca?b:a)}
-    if(drop.size){p.h=h.filter(x=>!drop.has(x));p.hClean=[...(p.hClean||[]),...[...drop].map(x=>x[0])].filter((v,i,a)=>a.indexOf(v)===i)}}}
+    if(drop.size||p.hFix){p.h=h.filter(x=>!drop.has(x));p.hClean=[...(p.hClean||[]),...[...drop].map(x=>x[0])].filter((v,i,a)=>a.indexOf(v)===i)}}}
 let persistT=0;
 function persist(){LS.set('pr-db',JSON.stringify(D))}
 function changed(){D.mod=Math.max(now(),(D.mod||0)+1);rebuild();render();clearTimeout(persistT);persistT=setTimeout(persist,200);schedSync()}
@@ -993,7 +1003,7 @@ function aiContext(){
   }
   return lines.join('\n');
 }
-async function askAi(q){
+async function askAiOld(q){
   const out=document.getElementById('aiOut'),key=aiKey();
   if(!key){out.replaceChildren(el('div',{class:'msg err'},'설정 → AI에서 Gemini API 키를 먼저 넣어 주세요. aistudio.google.com 에서 무료로 발급받을 수 있습니다.'));return}
   out.replaceChildren(el('div',{class:'note'},'AI가 생각하는 중…'));
@@ -1160,17 +1170,30 @@ const WD=['주일','월','화','수','목','금','토'];
 const wdOf=d=>WD[parse(d).getDay()];
 const mdOf=d=>`${+d.slice(5,7)}/${+d.slice(8)}`;
 /* 한 줄: "2026-03-30~04-03 이름" / "2026-03-01 이름" / "2026.3.1 이름" */
-function parseEvents(txt){const out=[],bad=[];
+const WDN={'일':0,'주일':0,'월':1,'화':2,'수':3,'목':4,'금':5,'토':6};
+const FIXED_MD=['12-25','12-31','01-01','01-02','01-03'];
+function parseEvents(txt){const out=[],bad=[],fixes=[];let lastY=+todayIso.slice(0,4);
+  const p2=n=>String(n).padStart(2,'0');const wdRe='(?:\\s*\\(\\s*(주일|일|월|화|수|목|금|토)(?:요일)?\\s*\\))?';
+  const re=new RegExp('^(?:(\\d{4})[-./])?(\\d{1,2})[-./](\\d{1,2})'+wdRe+'\\s*(?:[~–-]\\s*(?:(\\d{4})[-./])?(?:(\\d{1,2})[-./])?(\\d{1,2})'+wdRe+')?\\s+(.+)$');
   for(const raw of String(txt||'').split(/\r?\n/)){const line=raw.trim();if(!line||line.startsWith('#'))continue;
-    const m=line.match(/^(\d{4})[-./](\d{1,2})[-./](\d{1,2})\s*(?:[~–-]\s*(?:(\d{4})[-./])?(?:(\d{1,2})[-./])?(\d{1,2}))?\s+(.+)$/);
-    if(!m){bad.push(line);continue}
-    const p2=n=>String(n).padStart(2,'0');const d=`${m[1]}-${p2(m[2])}-${p2(m[3])}`;
-    let e=d;if(m[6])e=`${m[4]||m[1]}-${p2(m[5]||m[2])}-${p2(m[6])}`;
-    if(isNaN(parse(d))||isNaN(parse(e))||e<d){bad.push(line);continue}
-    let n=m[7].trim(),k=1;const km=n.match(/\s*(?:[*×xX]\s*(\d)|\((\d)명\))\s*$/);if(km){k=+(km[1]||km[2])||1;n=n.slice(0,km.index).trim()}
+    const m=line.match(re);if(!m){bad.push(line);continue}
+    const y=m[1]?+m[1]:lastY;lastY=y;let d=`${y}-${p2(m[2])}-${p2(m[3])}`;
+    let e=d;if(m[7])e=`${m[5]||y}-${p2(m[6]||m[2])}-${p2(m[7])}`;
+    if(e<d&&!m[5])e=`${y+1}${e.slice(4)}`;
+    if(isNaN(parse(d))||isNaN(parse(e))||+m[2]>12||e<d){bad.push(line);continue}
+    let n=m[9].trim();
+    /* 적은 요일이 달력과 다르면 바로잡음: 고정 날짜(성탄·송구영신·신년)는 날짜를 믿고 요일만, 그 밖에는 적은 요일 쪽으로 가까운 날(3일 안)로 */
+    const fix=(dt,w)=>{if(w==null)return dt;const want=/주일/.test(n)?0:WDN[w];const real=parse(dt).getDay();if(want===real)return dt;
+      if(FIXED_MD.includes(dt.slice(5))){fixes.push(`${mdOf(dt)}(${w}) → ${mdOf(dt)}(${wdOf(dt)}) 요일만 고침`);return dt}
+      let best=null;for(let k=-3;k<=3;k++){const c=addDays(dt,k);if(parse(c).getDay()===want&&(best==null||Math.abs(k)<Math.abs(best)))best=k}
+      if(best==null){fixes.push(`${mdOf(dt)}(${w}) → ${mdOf(dt)}(${wdOf(dt)}) 요일만 고침`);return dt}
+      const nd=addDays(dt,best);fixes.push(`${mdOf(dt)}(${w}) → ${mdOf(nd)}(${wdOf(nd)}) 날짜를 요일에 맞춤`);return nd};
+    const span=daysBetween(d,e);d=fix(d,m[4]);e=m[7]?fix(e,m[8]):addDays(d,0);if(m[7]&&!m[8]&&m[4])e=addDays(d,span);
+    if(!m[4]&&!m[7]&&/주일/.test(n)&&parse(d).getDay()!==0){const dw=parse(d).getDay();const nd=addDays(d,dw<=3?-dw:7-dw);fixes.push(`${mdOf(d)}(${wdOf(d)}) ${n} → ${mdOf(nd)}(주일) 이름에 '주일'이 있어 주일로 맞춤`);d=e=nd}
+    let k=1;const km=n.match(/\s*(?:[*×xX]\s*(\d)|\((\d)명\))\s*$/);if(km){k=+(km[1]||km[2])||1;n=n.slice(0,km.index).trim()}
     let pts=null;const pm=n.match(/\s*@\s*([123](?:\s*[,·]\s*[123])*)\s*$/);if(pm){pts=pm[1].split(/[,·]/).map(x=>x.trim());k=pts.length;n=n.slice(0,pm.index).trim()}
     out.push({d,e,n,k,...(pts?{pts}:{})})}
-  return {list:out.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0),bad}}
+  return {list:out.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0),bad,fixes}}
 const evText=list=>list.map(x=>x.d+(x.e!==x.d?'~'+(x.e.slice(0,4)===x.d.slice(0,4)?x.e.slice(5):x.e):'')+' '+x.n+(x.pts?' @'+x.pts.join(','):x.k>1?' *'+x.k:'')).join('\n');
 let EVC=null,EVK='';
 function evList(){const src=(D.meta&&D.meta.events)||EV_TXT;if(src!==EVK){EVK=src;EVC=parseEvents(src).list}return EVC}
@@ -1192,9 +1215,9 @@ function asgLabel(a){return a.kind==='sun'?a.part+'부':a.pt?`${a.pt}부 ${a.par
 /* 설정 > 특별예배 일정 */
 function evOpen(){$('evTxt').value=evText(evList());$('evMsg').textContent='';$('evMsg').className='msg'}
 function evSummary(){const L=evList();const ys=[...new Set(L.map(x=>x.d.slice(0,4)))];return L.length?`${ys.join('·')}년 ${L.length}개`+(D.meta.events?' · 고친 목록':''):'없음'}
-function evSave(){const {list,bad}=parseEvents($('evTxt').value);const m=$('evMsg');
+function evSave(){const {list,bad,fixes}=parseEvents($('evTxt').value);const m=$('evMsg');
   if(bad.length){m.className='msg err';m.textContent=`날짜를 못 읽은 줄이 있습니다: ${bad.slice(0,2).join(' / ')}${bad.length>2?' 외 '+(bad.length-2)+'줄':''}`;return}
-  D.meta={...D.meta,events:evText(list),u:now()};changed();$('evTxt').value=evText(list);m.className='msg ok';m.textContent=`저장했습니다 (${list.length}개)`;render()}
+  D.meta={...D.meta,events:evText(list),u:now()};changed();$('evTxt').value=evText(list);m.className='msg ok';m.textContent=`저장했습니다 (${list.length}개)`+(fixes.length?` · 달력과 맞지 않아 바로잡은 것: ${fixes.join(' / ')}`:'');render()}
 function evReset(){const m={...D.meta};delete m.events;D.meta={...m,u:now()};changed();evOpen();$('evMsg').className='msg ok';$('evMsg').textContent='행사표 기본 목록으로 되돌렸습니다';render()}
 
 /* ---------- 기도 데이터 업데이트 : AI는 글·파일을 정리만, 비교와 반영은 앱이 ---------- */
@@ -1290,6 +1313,7 @@ function applyUpdate(plan,src){
 }
 function undoUpdate(id){
   const ups=D.meta.updates||[];const r=ups.find(x=>x.id===id);if(!r||r.undone)return;const t=now();
+  if(r.ai){undoAi(r);D.meta={...D.meta,updates:ups.map(x=>x.id===id?{...x,undone:todayIso}:x),u:now()};changed();flash('AI로 고친 내용을 되돌렸습니다','ok');return}
   for(const [k,s] of Object.entries(r.undo||{})){
     if(s===null){if(D.people[k])D.people[k]={...D.people[k],x:1,upd:t,u:t}}
     else D.people[k]={...s,h:mergeH(s.h,D.people[k]?.h),upd:t,u:t}}
@@ -1301,6 +1325,8 @@ function undoUpdate(id){
 function updAoa(){
   const rows=[['기도 데이터 업데이트 기록 (최근 업데이트가 위)'],[]];const marks=[];
   for(const r of D.meta.updates||[]){
+    if(r.ai){marks.push({row:rows.length,kind:'title'});rows.push([`AI로 고친 내용 · ${r.at} 반영`+(r.undone?` · ${r.undone} 되돌림`:'')]);
+      marks.push({row:rows.length,kind:'head'});rows.push(['구분','이름','','바뀐 내용','']);for(const i of r.items)rows.push(['AI 수정',i.name,'',i.text,'']);rows.push([]);continue}
     marks.push({row:rows.length,kind:'title'});rows.push([`${r.y}년 기도 데이터 업데이트 · ${r.at} 반영`+(r.undone?` · ${r.undone} 되돌림`:'')]);
     marks.push({row:rows.length,kind:'head'});rows.push(['구분','이름','목장 (전 → 후)','바뀐 내용','메모']);
     for(const [k,label] of UPG){const its=r.items.filter(i=>i.kind===k);if(!its.length)continue;
@@ -1393,9 +1419,150 @@ function aiModeSet(m){S.aiMode=m;LS.set('pr-aimode',m);const up=m==='up';
   document.getElementById('aiGo').textContent=up?'변경안 만들기':'묻기';
   if(!up)S.plan=null;document.getElementById('aiOut').replaceChildren();if(up)renderPlan()}
 function renderUpdHistory(){const box=document.getElementById('updList');if(!box)return;const ups=D.meta.updates||[];
-  box.replaceChildren(...ups.slice(0,8).map(r=>el('div',{class:'uhist'},el('span',null,el('b',null,r.y+'년'),` · ${r.at} 반영 · ${r.items.filter(i=>!UPINFO.has(i.kind)).length}건`+(r.undone?' · 되돌림':'')),
+  box.replaceChildren(...ups.slice(0,8).map(r=>el('div',{class:'uhist'},el('span',null,el('b',null,r.ai?'AI 수정':r.y+'년'),` · ${r.at} 반영 · ${r.items.filter(i=>!UPINFO.has(i.kind)).length}건`+(r.undone?' · 되돌림':'')),
     r.undone?null:el('button',{class:'btn small ghost',type:'button',onclick:()=>{undoUpdate(r.id);renderUpdHistory()}},'되돌리기'))));
   if(!ups.length)box.append(el('div',{class:'note'},'아직 업데이트한 기록이 없습니다.'))}
+
+/* ---------- AI 도우미: 전체 기록을 보고 답하고, 고칠 것은 목록으로 보여 준 뒤 「적용」해야 바뀜 ---------- */
+S.aiHist=[];S.aiPlan=null;
+const hfmt=h=>h.map(([d,pt])=>d.slice(2)+(pt?' '+pt+'부':'')).join(', ');
+function aiFullContext(){
+  const L=[];const Y=+todayIso.slice(0,4);
+  L.push(`[오늘] ${todayIso} (${wdOf(todayIso)}) · 다가오는 주일 ${nextSunday(todayIso)}`);
+  L.push('[예배 시간] 1부 8시 · 2부 10시 · 3부 12시');
+  {const Y0=+todayIso.slice(0,4);const sun=[];for(let d=nextSunday(`${Y0-1}-01-01`);d<`${Y0+2}-01-01`;d=addDays(d,7))sun.push(d.slice(2));L.push(`[달력: ${Y0-1}~${Y0+1}년 주일 날짜] `+sun.join(' '))}
+  L.push('','[특별예배 일정] 형식: 날짜(~끝날) 이름 (@2,3 = 그 부만, *2 = 기도자 두 분)',evText(evList()));
+  L.push('',`[주일 대표기도자: 목자·권사 ${SUN.length}명] 형식: 이름 | 구분 | 목장·역할 | 상태 | 기도 기록(YY-MM-DD 부) | 참고`);
+  for(const p of SUN){const s=sunStatus(p,Y);const ov=ovOf(p.n);
+    const st=[{ok:'추천 가능',caution:'확인 필요',done:Y+' 완료/진행',excluded:'제외'}[s.level],s.reasons.join('·')].filter(Boolean).join(' ');
+    const note=[p.att,p.ex&&p.ex!==p.att?p.ex:'',ov.memo?'메모:'+ov.memo:'',ov.exclude?'제외사유:'+(ov.exReason||''):'',(ov.passes||[]).map(x=>x.y+'패스:'+(x.r||'')).join(' ')].filter(Boolean).join(' / ');
+    L.push([p.n,p.g.join('·'),[p.mj,p.role].filter(Boolean).join(' ')||'-',st,hfmt(p.h)||'없음',note||'-'].join(' | '))}
+  L.push('',`[특별예배 대표기도자: 장로·안수집사 ${SP.length}명] 형식: 이름 | 직분 | 참석예배 | 기도 기록 | 참고`);
+  for(const p of SP){const ov=ovOf(p.n);L.push([p.n,p.rank,p.att||'-',hfmt(p.h)||'없음',[ov.memo?'메모:'+ov.memo:'',ov.exclude?'제외':'',(ov.passes||[]).map(x=>x.y+'패스:'+(x.r||'')).join(' ')].filter(Boolean).join(' / ')||'-'].join(' | '))}
+  const as=[...S.assigns.values()].sort((a,b)=>a.date<b.date?-1:1);
+  L.push('',`[섭외 기록 ${as.length}건] 형식: 날짜 | 예배 | 이름 | 상태 | 메모`);
+  for(const a of as)L.push([a.date,asgLabel(a),a.name,a.status,a.memo||'-'].join(' | '));
+  return L.join('\n');
+}
+const AI_OPS=['hist_add','hist_del','hist_move','assign_set','assign_del','pass','unpass','exclude','unexclude','memo','phone','event_add','event_del'];
+const AI_SCHEMA={type:'OBJECT',properties:{
+  answer:{type:'STRING',description:'사용자에게 보여 줄 한국어 답. 고칠 것이 있으면 무엇을 고치는지 한두 줄로 요약'},
+  changes:{type:'ARRAY',description:'사용자가 고치라고 분명히 말했을 때만. 질문이나 추천만 했으면 빈 배열',items:{type:'OBJECT',properties:{
+    op:{type:'STRING',enum:AI_OPS},
+    name:{type:'STRING',description:'자료에 있는 이름 그대로'},
+    date:{type:'STRING',description:'YYYY-MM-DD'},
+    newDate:{type:'STRING',description:'hist_move의 새 날짜, event_add의 끝날 (YYYY-MM-DD)'},
+    part:{type:'STRING',description:'주일은 1·2·3 중 숫자 하나. 평일 특별예배 섭외는 예배 이름'},
+    newPart:{type:'STRING'},
+    status:{type:'STRING',enum:['연락중','확정','고사']},
+    year:{type:'STRING'},
+    text:{type:'STRING',description:'사유·메모·전화번호·특별예배 이름(@2,3 *2 포함 가능)'},
+    desc:{type:'STRING',description:'바뀌는 내용을 한 줄로. 예: "김영숙 2026-05-03 1부 기록 삭제"'}},required:['op','desc']}}},required:['answer','changes']};
+const AI_SYS=`너는 한국 교회 예배국의 대표기도자 섭외를 돕는 비서다. 아래 자료는 이 교회의 전체 대표기도 기록이다. 날짜에 매이지 말고 전체 기록을 보고 답한다.
+규칙: 주일 1·2·3부는 각 1명을 목자·권사 중에서 세운다. 특별예배는 장로·안수집사가 기도한다(주일 특별예배는 1·2·3부 모두, @표시가 있으면 그 부만). 평일 특별예배는 예배마다 한 분(*2면 두 분). 같은 해에 이미 기도한 사람은 피하고 마지막 기도가 오래된 사람을 우선한다. 신임 목자는 세워진 해는 쉰다.
+답(answer)은 한국어로 짧고 분명하게 쓴다. 표가 필요하면 줄마다 "날짜 · 부 · 이름" 식으로 쓴다. 자료에 없는 사람이나 날짜를 지어내지 않는다.
+사용자가 적은 날짜와 요일이 달력과 맞지 않으면 달력(위 주일 날짜 목록)을 기준으로 바로잡아 쓰고 answer에 어떻게 바로잡았는지 알린다. 주일 예배(1·2·3부)는 반드시 주일 날짜여야 한다.
+사용자가 기록을 고치거나 섭외·패스·제외·메모·연락처·특별예배 일정을 바꾸라고 분명히 말했을 때만 changes에 넣는다. 추천만 부탁하면 changes는 비운다. 사용자가 "그렇게 섭외해 줘"처럼 앞선 추천을 실행하라고 하면 assign_set으로 넣는다(status 연락중).
+op 설명: hist_add 지난 기도 기록 추가(name,date,part) / hist_del 기록 삭제(name,date) / hist_move 기록 날짜·부 변경(name,date,newDate,newPart) / assign_set 섭외 추가·상태 변경(name,date,part,status) / assign_del 섭외 삭제(name,date) / pass 그해 패스(name,year,text=사유) / unpass / exclude 명단 제외(name,text=사유) / unexclude / memo(name,text) / phone(name,text) / event_add 특별예배 일정 추가(date,newDate=끝날,text=이름) / event_del 일정 삭제(date,text=이름 일부).`;
+
+async function askAi(q){
+  const out=document.getElementById('aiOut'),key=aiKey();
+  if(!key){out.replaceChildren(el('div',{class:'msg err'},'설정 → AI에서 Gemini API 키를 먼저 넣어 주세요. aistudio.google.com 에서 무료로 발급받을 수 있습니다.'));return}
+  out.replaceChildren(el('div',{class:'note'},'AI가 전체 기록을 보는 중…'));
+  const hist=S.aiHist.slice(-6).map(m=>({role:m.r,parts:[{text:m.t}]}));
+  const base=(document.getElementById('aiDate')||{}).value;
+  const body={systemInstruction:{parts:[{text:AI_SYS+'\n\n'+aiFullContext()}]},
+    contents:[...hist,{role:'user',parts:[{text:(base?`(참고 날짜: ${base})\n`:'')+q}]}],
+    generationConfig:{temperature:0.3,responseMimeType:'application/json',responseSchema:AI_SCHEMA}};
+  let res;try{res=await gGen(key,body)}catch(e){out.replaceChildren(el('div',{class:'msg err'},'AI에 연결하지 못했습니다. 인터넷 연결을 확인해 주세요'));return}
+  if(!res||!res.ok){let m='';try{m=((await res.json()).error||{}).message||''}catch(e){}
+    out.replaceChildren(el('div',{class:'msg err'},res&&(res.status===400||res.status===401||res.status===403)?'Gemini API 키가 올바르지 않거나 권한이 없습니다':res&&res.status===429?'무료 사용 한도에 걸렸습니다. 잠시 뒤 다시 시도해 주세요':'AI 오류 ('+(res?res.status:'')+') '+m));return}
+  const j=await res.json();const raw=((j.candidates||[])[0]?.content?.parts||[]).map(p=>p.text||'').join('').trim();
+  let r;try{r=JSON.parse(raw)}catch(e){r={answer:raw||'(답이 비어 있습니다)',changes:[]}}
+  S.aiHist.push({r:'user',t:q},{r:'model',t:r.answer||''});
+  const plan=(r.changes||[]).map(c=>({...c,...aiCheck(c),on:true})).map(c=>({...c,on:!c.err}));
+  S.aiPlan=plan;renderAiOut(r.answer||'',plan);
+}
+const nmExists=n=>byName.has(n)||spByName.has(n);
+const isoOk=d=>/^\d{4}-\d\d-\d\d$/.test(d||'')&&!isNaN(parse(d));
+/* 주일 1·2·3부 기록·섭외인데 날짜가 주일이 아니면 가장 가까운 주일(3일 안)로 바로잡음 */
+function sunFix(d){if(!isoOk(d)||parse(d).getDay()===0)return d;const dw=parse(d).getDay();const b=dw,f=7-dw;return Math.min(b,f)<=3?addDays(d,b<=f?-b:f):d}
+function aiCheck(c){
+  const sunSvc=x=>/^[123]$/.test(x||'')&&!(spByName.has(c.name)&&!byName.has(c.name)&&!evList().some(e=>e.pts&&e.pts.includes(x)));
+  const fx=[];
+  if(['hist_add','assign_set'].includes(c.op)&&sunSvc(c.part)){const nd=sunFix(c.date);if(nd!==c.date){fx.push(`${mdOf(c.date)}(${wdOf(c.date)}) → ${mdOf(nd)}(주일)`);c.date=nd}}
+  if(c.op==='hist_move'&&isoOk(c.newDate)&&sunSvc(c.newPart||'1')&&byName.has(c.name)){const nd=sunFix(c.newDate);if(nd!==c.newDate){fx.push(`${mdOf(c.newDate)}(${wdOf(c.newDate)}) → ${mdOf(nd)}(주일)`);c.newDate=nd}}
+  if(fx.length)c.desc=(c.desc||c.op)+' · 요일 바로잡음: '+fx.join(', ');
+  const need=(ok,msg)=>ok?null:msg;
+  const e=['event_add','event_del'].includes(c.op)?(need(isoOk(c.date),'날짜를 알 수 없음')||need(c.op==='event_del'||c.text,'예배 이름 없음'))
+    :need(nmExists(c.name),'명단에 없는 이름')||(['hist_add','hist_del','hist_move','assign_set','assign_del'].includes(c.op)?need(isoOk(c.date),'날짜를 알 수 없음'):null)
+    ||(c.op==='hist_move'?need(isoOk(c.newDate)||c.newPart,'바꿀 날짜·부 없음'):null)
+    ||(c.op==='hist_del'||c.op==='hist_move'?need(histOf(c.name).some(h=>h[0]===c.date),'그 날짜 기록이 없음'):null)
+    ||(c.op==='assign_del'?need(findAsg(c.name,c.date),'그 날짜 섭외가 없음'):null)
+    ||(c.op==='pass'||c.op==='unpass'?need(/^\d{4}$/.test(c.year||''),'연도 없음'):null);
+  return {err:e||null}}
+const histOf=n=>[...((byName.get(n)||{}).h||[]),...((spByName.get(n)||{}).h||[])];
+const findAsg=(n,d)=>[...S.assigns.values()].find(a=>a.name===n&&a.date===d);
+function renderAiOut(answer,plan){
+  const out=document.getElementById('aiOut');const kids=[el('div',{class:'aitext'},answer)];
+  if(plan.length){
+    const list=el('div',{class:'olist aiplan'},...plan.map(c=>el('label',{class:'ctrow'+(c.err?' bad':'')},el('input',{type:'checkbox',checked:c.on,disabled:!!c.err,onchange:e=>{c.on=e.target.checked}}),el('span',null,c.desc||c.op,c.err?el('small',{class:'note'},' · '+c.err+' (적용 안 됨)'):null))));
+    const msg=el('div',{class:'msg'});
+    kids.push(el('div',{class:'sec-t',style:'margin-top:12px'},`고칠 내용 ${plan.filter(c=>!c.err).length}건 · 확인하고 적용을 눌러야 바뀝니다`),list,
+      el('div',{class:'row'},el('button',{class:'btn primary',type:'button',onclick:()=>{const rec=applyAiPlan(plan.filter(c=>c.on&&!c.err));if(!rec){msg.className='msg err';msg.textContent='고를 내용이 없습니다';return}
+        S.aiPlan=null;out.replaceChildren(el('div',{class:'aitext'},answer),el('div',{class:'msg ok'},`${rec.items.length}건을 고쳤습니다. 다음 동기화 때 엑셀에도 반영됩니다.`),el('button',{class:'btn small ghost',type:'button',onclick:e=>{undoUpdate(rec.id);e.target.replaceWith(el('span',{class:'note'},'되돌렸습니다'))}},'되돌리기'))}},'적용'),
+        el('button',{class:'btn ghost',type:'button',onclick:()=>{S.aiPlan=null;out.replaceChildren(el('div',{class:'aitext'},answer))}},'취소'),msg));
+  }
+  out.replaceChildren(...kids);
+}
+/* 적용: 바뀌기 전 상태를 저장해 두고(되돌리기용) 고친다 */
+function applyAiPlan(list){
+  if(!list.length)return null;const t=now();const undo={people:{},sp:{},assigns:{}};const done=[];
+  const keepP=n=>{for(const [col,u] of [[D.people,undo.people],[D.sp,undo.sp]]){const k=keyOf(n);if(col[k]&&!(k in u))u[k]=JSON.parse(JSON.stringify(col[k]))}};
+  const keepA=id=>{if(!(id in undo.assigns))undo.assigns[id]=D.assigns[id]?JSON.parse(JSON.stringify(D.assigns[id])):null};
+  const upd=(n,f)=>{for(const col of [D.people,D.sp]){const k=keyOf(n);if(col[k])col[k]={...f(col[k],col===D.people),upd:t,u:t}}};
+  const delH=(n,d)=>upd(n,p=>({...p,h:(p.h||[]).filter(x=>x[0]!==d),hDel:[...new Set([...(p.hDel||[]),d])]}));
+  const addH=(n,d,pt)=>{const inSun=byName.has(n)&&/^[123]$/.test(pt||'');const k=keyOf(n);const col=inSun?D.people:(D.sp[k]?D.sp:D.people);if(!col[k])return;
+    const p=col[k];col[k]={...p,h:[...(p.h||[]).filter(x=>x[0]!==d),[d,pt&&/^[123]$/.test(pt)?+pt:null]].sort((a,b)=>a[0]<b[0]?-1:1),hDel:(p.hDel||[]).filter(x=>x!==d),upd:t,u:t}};
+  for(const c of list){
+    if(c.name)keepP(c.name);
+    switch(c.op){
+      case 'hist_add':addH(c.name,c.date,c.part);break;
+      case 'hist_del':delH(c.name,c.date);break;
+      case 'hist_move':{const old=histOf(c.name).find(h=>h[0]===c.date);delH(c.name,c.date);addH(c.name,isoOk(c.newDate)?c.newDate:c.date,c.newPart||(old&&old[1]?String(old[1]):''));break}
+      case 'assign_set':{const a=findAsg(c.name,c.date);const pt=/^[123]$/.test(c.part||'')?c.part:null;
+        if(a){keepA(a.id);D.assigns[a.id]={...D.assigns[a.id],...(c.status?{status:c.status}:{}),...(pt&&a.kind==='sun'?{part:pt}:pt?{pt}:{}),u:t}}
+        else{const id='a'+uid();keepA(id);const sun=parse(c.date).getDay()===0;const ev=sun?sunEv(c.date):evList().find(x=>x.d<=c.date&&x.e>=c.date);
+          const asSp=spByName.has(c.name)&&(!byName.has(c.name)||!sun||ev);
+          D.assigns[id]=asSp?{id,kind:'sp',date:c.date,part:(ev&&ev.n)||(!pt&&c.part)||'특별예배',...(pt?{pt}:{}),name:c.name,status:c.status||'연락중',memo:'AI',u:t}
+            :{id,kind:'sun',date:c.date,part:pt||'1',name:c.name,status:c.status||'연락중',memo:'AI',u:t}}
+        break}
+      case 'assign_del':{const a=findAsg(c.name,c.date);if(a){keepA(a.id);D.assigns[a.id]={...D.assigns[a.id],x:1,u:t}}break}
+      case 'pass':upd(c.name,p=>({...p,passes:[...(p.passes||[]).filter(x=>x.y!==+c.year),{y:+c.year,r:c.text||'',d:todayIso}]}));break;
+      case 'unpass':upd(c.name,p=>({...p,passes:(p.passes||[]).filter(x=>x.y!==+c.year)}));break;
+      case 'exclude':upd(c.name,p=>({...p,exclude:true,exReason:c.text||'',exAt:todayIso}));break;
+      case 'unexclude':upd(c.name,p=>({...p,exclude:false}));break;
+      case 'memo':upd(c.name,p=>({...p,memo:c.text||''}));break;
+      case 'phone':upd(c.name,p=>({...p,phone:fmtPhone(c.text)}));break;
+      case 'event_add':case 'event_del':{if(!('events' in undo))undo.events=D.meta.events??null;
+        let L=parseEvents(D.meta.events||EV_TXT).list;
+        if(c.op==='event_add')L=parseEvents(evText(L)+'\n'+c.date+(isoOk(c.newDate)&&c.newDate!==c.date?'~'+c.newDate:'')+' '+c.text).list;
+        else L=L.filter(x=>!(x.d===c.date&&(!c.text||x.n.includes(c.text.replace(/\s*[@*].*$/,'')))));
+        D.meta={...D.meta,events:evText(L),u:t};break}
+    }
+    done.push({kind:'ai',name:c.name||'',text:c.desc||c.op});
+  }
+  const rec={id:'u'+uid(),ai:true,y:+todayIso.slice(0,4),at:todayIso,items:done,undo};
+  D.meta={...D.meta,updates:[rec,...(D.meta.updates||[])],u:now()};
+  changed();flash(`AI로 ${done.length}건을 고쳤습니다`,'ok');return rec;
+}
+function undoAi(r){const t=now();
+  for(const [colName,col] of [['people',D.people],['sp',D.sp]])for(const [k,s] of Object.entries(r.undo[colName]||{})){
+    const cur=col[k];const sd=new Set((s.h||[]).map(x=>x[0]));const added=(cur?.h||[]).map(x=>x[0]).filter(d=>!sd.has(d));
+    col[k]={...s,hDel:[...new Set([...(s.hDel||[]),...added])].filter(d=>!sd.has(d)),upd:t,u:t}}
+  for(const [id,s] of Object.entries(r.undo.assigns||{}))D.assigns[id]=s?{...s,u:t}:{...D.assigns[id],x:1,u:t};
+  if('events' in r.undo){const m={...D.meta};if(r.undo.events==null)delete m.events;else m.events=r.undo.events;D.meta=m}
+}
 
 /* ---------- 섭외·안내 문자: 폰 문자앱을 내용이 채워진 채로 연다 ---------- */
 const TPL_DEF={
@@ -1870,7 +2037,7 @@ $('bAi').onclick=()=>aiToggle(aiP.hidden);$('aiX').onclick=()=>aiToggle(false);
 $('aiSide').onclick=()=>{LS.set('pr-aiside',LS.get('pr-aiside')==='right'?'left':'right');aiSideApply()};
 aiSideApply();if(LS.get('pr-aiopen')==='1')aiToggle(true);
 aiP.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{$('aiQ').value=b.dataset.q;go()});
-function go(){if(S.aiMode==='up')return runUpdate();S.date=$('aiDate').value||nextSunday(todayIso);S.mode=$('aiMode').value;const q=$('aiQ').value.trim();if(q)askAi(q)}
+function go(){if(S.aiMode==='up')return runUpdate();S.date=$('aiDate').value||nextSunday(todayIso);const q=$('aiQ').value.trim();if(q)askAi(q)}
 {const Y0=+todayIso.slice(0,4),def=+todayIso.slice(5,7)>=9?Y0+1:Y0;for(const y of [Y0-1,Y0,Y0+1])$('upYear').append(el('option',{value:y,selected:y===def},y+'년 명단'))}
 $('aiSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(b)aiModeSet(b.dataset.m)});
 $('upAttach').onclick=()=>{$('upFile').value='';$('upFile').click()};
