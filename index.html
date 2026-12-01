@@ -104,6 +104,7 @@ body.ai-open main{max-width:none}
 .nm small{font-size:11px;color:var(--fg2);white-space:nowrap}
 .nm.ok small{color:var(--accent)}
 .nm.wait .nmt{color:var(--warn)} .nm.wait small{color:var(--warn)}
+.nm.ext .nmt{color:var(--fg2);opacity:.65;font-weight:600}
 .nm.no .nmt{text-decoration:line-through;color:var(--fg2);font-weight:400}
 .nm.elder small{color:var(--accent)}
 .nm .sd{color:var(--fg2);font-variant-numeric:tabular-nums;font-weight:400}
@@ -651,11 +652,12 @@ const now=()=>Date.now();
 const uid=()=>now().toString(36)+Math.random().toString(36).slice(2,7);
 function keyOf(name){let h=0;for(const c of name)h=(h*31+c.codePointAt(0))>>>0;return 'p'+h.toString(36)}
 let D=(()=>{try{const j=JSON.parse(LS.get('pr-db')||'null');if(j&&j.people)return j}catch(e){}return {people:{},sp:{},assigns:{},meta:{},mod:0}})();
-let SUN=[],SP=[],byName=new Map(),spByName=new Map();
+let SUN=[],SP=[],byName=new Map(),spByName=new Map(),EXT=new Map(); /* EXT: 명단에 없는 기도자 '날짜|부' → 이름들 (회색으로만 표시) */
 function rebuild(){
   SUN=Object.values(D.people).filter(p=>!p.x).sort((a,b)=>(a.o??0)-(b.o??0));
   SP=Object.values(D.sp).filter(p=>!p.x).sort((a,b)=>(a.o??0)-(b.o??0));
   cleanHists();
+  EXT=new Map();for(const [n,h] of Object.entries((D.meta&&D.meta.extra)||{})){if(D.people[keyOf(n)]&&!D.people[keyOf(n)].x||D.sp[keyOf(n)])continue;for(const [d,pt] of h){const k=d+'|'+(pt||'');EXT.set(k,[...(EXT.get(k)||[]),n])}}
   byName=new Map(SUN.map(p=>[p.n,p]));spByName=new Map(SP.map(p=>[p.n,p]));
   S.assigns=new Map(Object.values(D.assigns).filter(a=>!a.x).map(a=>[a.id,a]));
 }
@@ -766,6 +768,8 @@ function parseWorkbook(wb){
     for(const r of r5.slice(h5+1)){const id=clean(r[c5('ID')]),d=cellDate(r[c5('날짜')]),n=clean(r[c5('이름')]);if(!id||!d||!n)continue;
       const kind=clean(r[c5('구분')])==='특별'?'sp':'sun';let part=clean(r[c5('예배')]),pt;if(kind==='sun')part=part.replace(/부$/,'');else{const m=part.match(/^([123])부 (.+)$/);if(m){pt=m[1];part=m[2]}}
       out.assigns[id]={id,kind,date:d,part,...(pt?{pt}:{}),name:n,status:clean(r[c5('상태')])||'연락중',memo:clean(r[c5('메모')]),u:+new Date(clean(r[c5('수정시각')]))||t}}}
+  // 명단에 없는 기도자 (역대전체에만 있는 분): 일정표에 회색으로 보이게만
+  out.extra={};for(const [n,m] of Object.entries(allParts)){if(out.people[keyOf(n)]||out.sp[keyOf(n)])continue;out.extra[n]=Object.entries(m)}
   return out;
 }
 const APPF=['memo','exclude','exReason','exAt','passes','phone'];
@@ -774,12 +778,12 @@ function mergeIncoming(inc,fileTs,srcName){
     if(c){const appNewer=(c.u||0)>fileTs;
       for(const f of APPF){const iv=p[f],cv=c[f];const empty=v=>v==null||v===''||v===false||(Array.isArray(v)&&!v.length);
         p[f]=appNewer?cv:(inc.appCols?iv:(empty(iv)?cv:iv));}
-      p.h=mergeH(c.h,p.h);p.o=c.o??p.o;for(const f of ['log','added','upd'])if(c[f]!=null)p[f]=c[f];if(c.x&&c.added)p.x=c.x;
+      p.h=mergeH(c.h,p.h);p.o=c.o??p.o;for(const f of ['log','added','upd','hDel'])if(c[f]!=null)p[f]=c[f];if(c.x&&c.added)p.x=c.x;
       const same=JSON.stringify({...c,u:0})===JSON.stringify({...p,u:0});p.u=same?c.u:Math.max(c.u||0,fileTs)}
     col[k]=p}};
   one(D.people,inc.people);one(D.sp,inc.sp);
   D.assigns=mergeCol(D.assigns,inc.assigns,false);
-  D.meta={...D.meta,src:srcName||D.meta.src,imported:new Date().toISOString(),u:now()};
+  D.meta={...D.meta,src:srcName||D.meta.src,imported:new Date().toISOString(),...(inc.extra?{extra:inc.extra}:{}),u:now()};
 }
 async function importFile(file){
   try{await loadXLSX();const wb=XLSX.read(await file.arrayBuffer(),{type:'array'});const inc=parseWorkbook(wb);
@@ -1679,8 +1683,9 @@ function cellInfo(date,part){
   const xn=new Set(xl.map(x=>x.name));const el2=SP.filter(p=>!xn.has(p.n)&&p.h.some(([d,pt])=>d===date&&pt===part)).map(p=>({name:p.n,kind:'elder'}));
   const as=[...S.assigns.values()].filter(a=>a.date===date&&(a.kind==='sun'?+a.part===part:+a.pt===part&&!slotSun(date))).sort((a,b)=>(a.status==='고사')-(b.status==='고사'));
   const names=new Set([...xl,...el2].map(x=>x.name));
-  const items=[...xl,...el2,...as.filter(a=>!(names.has(a.name)&&a.status==='확정')).map(a=>({name:a.name,kind:'as',a}))];
-  const filled=xl.length||el2.length||as.some(a=>a.status==='확정');const pending=as.some(a=>a.status==='연락중');
+  const ext=(EXT.get(date+'|'+part)||[]).filter(n=>!xn.has(n)).map(n=>({name:n,kind:'ext'}));
+  const items=[...xl,...el2,...ext,...as.filter(a=>!(names.has(a.name)&&a.status==='확정')).map(a=>({name:a.name,kind:'as',a}))];
+  const filled=xl.length||el2.length||ext.length||as.some(a=>a.status==='확정');const pending=as.some(a=>a.status==='연락중');
   return {items,state:filled?'ok':pending?'wait':'none'};
 }
 function weekSp(date){ // 그 주(월~일) 특별예배
@@ -1690,7 +1695,8 @@ function weekSp(date){ // 그 주(월~일) 특별예배
   return out.sort((a,b)=>a.d<b.d?-1:1);
 }
 function chip(it,date,part){
-  const a=it.a;const st=it.kind==='xl'?'xl':it.kind==='elder'?'elder':a.status==='확정'?'ok':a.status==='고사'?'no':'wait';
+  if(it.kind==='ext')return el('span',{class:'nm ext',title:it.name+' · 명단에 없는 분 (엑셀 기록)'},el('span',{class:'nmt'},it.name));
+    const a=it.a;const st=it.kind==='xl'?'xl':it.kind==='elder'?'elder':a.status==='확정'?'ok':a.status==='고사'?'no':'wait';
   const label=it.nopart?'부 미기재':{xl:'',elder:'특별',ok:'확정',wait:'연락중',no:'고사'}[st];
   return el('button',{class:'nm '+st,title:it.name+(label?' · '+label:''),onclick:e=>{e.stopPropagation();openPanel(it.kind==='as'?{type:'cell',date,part,focus:a.id}:{type:'person',name:it.name})}},
     el('span',{class:'nmt'},it.name),label?el('small',null,label):null);
