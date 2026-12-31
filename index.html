@@ -439,15 +439,25 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
 .dmj{margin-bottom:8px;display:flex;flex-direction:column;gap:8px}.dmj.on{outline:2px solid var(--accent)}
 .dmj .row{display:flex;flex-wrap:nowrap;justify-content:space-between;align-items:center}.dact{display:flex;gap:4px;flex:none}
 /* 매일성경 본문 */
-@media (max-width:759px){.tab{flex:1 1 auto}}
-.qtr,.qtn{text-align:center;color:var(--fg2);-webkit-user-select:none;user-select:none}
+.tabs{container-type:inline-size}
+.tab{flex:1 1 0}
+@media (max-width:759px){.tabs{border-radius:22px;gap:0}.tab{padding:0;border-radius:17px;font-size:min(12px,3.2cqw);letter-spacing:-.06em}} /* 다섯 칸 폭을 똑같이 */
+.qtr,.qtn,.qtx th{text-align:center;color:var(--fg2);-webkit-user-select:none;user-select:none}
 .qtr{padding:10px 0 12px;font-size:15px;font-weight:600;color:var(--fg);font-variant-numeric:tabular-nums}
 .qtn{padding:12px 4px 0;font-size:12.5px;word-break:keep-all}
-.qtx{width:fit-content;max-width:100%;margin:0 auto;padding:12px 18px;border:1px solid var(--line2);border-radius:12px;font-size:15.5px;line-height:1.5;cursor:text;-webkit-user-select:text;user-select:text}
+.qtx{width:fit-content;max-width:100%;margin:0 auto;border:1px solid var(--line2);border-radius:12px;overflow:hidden;cursor:text;-webkit-user-select:text;user-select:text}
 .qtx[hidden]{display:none}
-.ql{padding:5px 0 5px 2.6em;text-indent:-2.6em;word-break:keep-all;overflow-wrap:anywhere}
+.qtx[data-col="0"] td:nth-child(2),.qtx[data-col="1"] td:first-child{-webkit-user-select:none;user-select:none}
+.qtx table{border-collapse:collapse;font-size:15.5px;line-height:1.45}
+.qtx th,.qtx td{padding:9px 18px;text-align:left;vertical-align:middle;border-top:1px solid var(--line2);word-break:keep-all;overflow-wrap:anywhere}
+.qtx th{border-top:0;padding-top:8px;padding-bottom:8px;font-size:12.5px;font-weight:600;background:var(--sunk)}
+.qtx th:first-child,.qtx td:first-child{white-space:nowrap;border-right:1px solid var(--line2);font-variant-numeric:tabular-nums}
+.qv{white-space:nowrap}
+.qd{display:inline-block;min-width:2.9em}
 .ql.now{color:var(--accent);font-weight:700}
-@media (max-width:640px){.qtx{padding:8px 12px;font-size:15px}}
+@media (max-width:640px){.qtx table{font-size:14px}.qtx th,.qtx td{padding:8px 10px}
+  .qtx{width:100%}.qtx table{width:100%;table-layout:fixed}.qtx th:first-child{width:min(calc(12em * 14 / 12.5 + 20px),52vw)}
+  .qtx td:first-child{white-space:normal;padding-left:calc(10px + 3.15em);text-indent:-3.15em}.qd{text-indent:0}}
 </style>
 </head>
 <body>
@@ -539,7 +549,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
     </section>
     <section id="tab-qt" hidden>
       <div class="qtr" id="qtRange"></div>
-      <div class="qtx" id="qtText"></div>
+      <div class="qtx" id="qtBox"><table><thead><tr><th scope="col">날짜와 본문</th><th scope="col">제목</th></tr></thead><tbody id="qtText"></tbody></table></div>
       <div class="qtn" id="qtNote" role="status"></div>
     </section>
     <section id="tab-roster" hidden>
@@ -2506,7 +2516,7 @@ const QT={busy:false,tried:0,err:'',shown:'',data:(()=>{try{const j=JSON.parse(L
 const qtToday=()=>new Date(Date.now()+9*3600e3).toISOString().slice(0,10); /* 한국 날짜 */
 const qtDays=t=>Array.from({length:QT_N*2+1},(_,i)=>addDays(t,i-QT_N));
 const qtClean=s=>(new DOMParser().parseFromString(String(s||'').replace(/<br\s*\/?>/gi,' '),'text/html').body.textContent||'').replace(/\s+/g,' ').trim();
-const qtLine=(d,[from,title])=>`${+d.slice(8)}(${'일월화수목금토'[parse(d).getDay()]}) ${from} ㅣ${title}`;
+const qtRow=(d,[from,title],t)=>el('tr',{class:'ql'+(d===t?' now':'')},el('td',null,el('span',{class:'qd'},`${+d.slice(8)}(${'일월화수목금토'[parse(d).getDay()]})`),' '+from.replace(/\S+$/,''),el('span',{class:'qv'},from.match(/\S+$/)[0])),el('td',null,title)); /* 1열 날짜·본문, 2열 제목 */
 function qtParse(j){const out={};(function walk(v){if(!v||typeof v!=='object')return;const m=/(\d{4})\.\s*(\d{1,2})\.\s*(\d{1,2})/.exec(v.homeDate||'');
     if(m){const f=qtClean(v.from),t=qtClean(v.subject);if(f&&t)out[`${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}`]=[f,t]}
     Object.values(v).forEach(walk)})(j);return out}
@@ -2524,18 +2534,23 @@ function renderQt(){qtDraw();qtLoad(30e3)}
 function qtDraw(){const t=qtToday(),days=qtDays(t),have=days.filter(d=>QT.data.d[d]),miss=days.length-have.length;
   document.getElementById('qtRange').textContent=`${dotD(days[0])} – ${dotD(days[days.length-1])}`;
   const sig=JSON.stringify([t,have.map(d=>QT.data.d[d])]);
-  if(sig!==QT.shown){QT.shown=sig;document.getElementById('qtText').replaceChildren(...have.map(d=>el('div',{class:'ql'+(d===t?' now':'')},qtLine(d,QT.data.d[d]))))} /* 바뀐 것이 없으면 그대로 두어 끌어 둔 선택이 풀리지 않게 */
-  document.getElementById('qtText').hidden=!have.length;
+  if(sig!==QT.shown){QT.shown=sig;document.getElementById('qtText').replaceChildren(...have.map(d=>qtRow(d,QT.data.d[d],t)))} /* 바뀐 것이 없으면 그대로 두어 끌어 둔 선택이 풀리지 않게 */
+  document.getElementById('qtBox').hidden=!have.length;
   document.getElementById('qtNote').textContent=
     QT.err?(have.length?`${QT.err} 마지막으로 받은 내용을 보여 드립니다 (${mdOf(QT.data.at)} 받음)${miss?` · ${miss}일치 없음`:''}`:`${QT.err} 보여 드릴 본문이 없습니다. 인터넷 연결을 확인해 주세요`)
     :!have.length||QT.data.on!==t?'본문을 받는 중…':miss?`${miss}일치는 아직 올라오지 않았습니다`:'두란노 생명의삶'}
-/* 복사: 고른 부분을 한 날짜 한 줄의 글자로만. 색·배경이나 상자 밖 글자는 넣지 않음 */
-document.addEventListener('copy',e=>{if(S.tab!=='qt'||!e.clipboardData)return;const ae=document.activeElement;if(ae&&/^(INPUT|TEXTAREA)$/.test(ae.tagName))return;
-  const s=getSelection();if(!s.rangeCount||s.isCollapsed)return;const r=s.getRangeAt(0),out=[];
-  for(const n of document.querySelectorAll('#qtText .ql')){if(!r.intersectsNode(n))continue;const c=document.createRange();c.selectNodeContents(n);
-    if(r.compareBoundaryPoints(Range.START_TO_START,c)>0)c.setStart(r.startContainer,r.startOffset);if(r.compareBoundaryPoints(Range.END_TO_END,c)<0)c.setEnd(r.endContainer,r.endOffset);
-    const x=c.toString();if(x)out.push(x)}
-  if(!out.length)return;e.clipboardData.setData('text/plain',out.join('\n'));e.preventDefault()});
+/* 복사: 열마다 따로. 1열을 끌면 날짜·본문만, 2열을 끌면 제목만 (한 날짜 한 줄의 글자로) */
+{const box=document.getElementById('qtBox');box.dataset.col='0';let hold=0;
+  const pick=x=>{const c=x>=box.querySelectorAll('th')[1].getBoundingClientRect().left?'1':'0';if(box.dataset.col!==c){getSelection().removeAllRanges();box.dataset.col=c}};
+  document.addEventListener('pointerdown',e=>{if(S.tab!=='qt'||e.button!==0)return;clearTimeout(hold);
+    if(e.pointerType==='mouse')pick(e.clientX);else if(box.contains(e.target))hold=setTimeout(pick,200,e.clientX)},true); /* 손가락은 길게 누를 때만 (화면을 넘길 때는 그대로) */
+  for(const t of ['pointerup','pointercancel'])document.addEventListener(t,()=>clearTimeout(hold),true);
+  document.addEventListener('copy',e=>{if(S.tab!=='qt'||!e.clipboardData)return;const ae=document.activeElement;if(ae&&/^(INPUT|TEXTAREA)$/.test(ae.tagName))return;
+    const s=getSelection();if(!s.rangeCount||s.isCollapsed)return;const r=s.getRangeAt(0),out=[];
+    for(const tr of document.querySelectorAll('#qtText .ql')){const n=tr.cells[+box.dataset.col];if(!r.intersectsNode(n))continue;const c=document.createRange();c.selectNodeContents(n);
+      if(r.compareBoundaryPoints(Range.START_TO_START,c)>0)c.setStart(r.startContainer,r.startOffset);if(r.compareBoundaryPoints(Range.END_TO_END,c)<0)c.setEnd(r.endContainer,r.endOffset);
+      const x=c.toString().trim();if(x)out.push(x)}
+    if(!out.length)return;e.clipboardData.setData('text/plain',out.join('\n'));e.preventDefault()})}
 /* 날이 바뀌면 저절로 새 날짜를 가운데로 */
 {let day=qtToday();const tick=gap=>{const t=qtToday();if(t!==day){day=t;QT.tried=0;if(S.tab==='qt')qtDraw()}qtLoad(gap)};
   setInterval(()=>tick(5*60e3),30e3);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')tick(30e3)});addEventListener('online',()=>tick(0));setTimeout(()=>tick(0),0)}
