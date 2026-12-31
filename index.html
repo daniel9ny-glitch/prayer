@@ -438,6 +438,16 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
 .drw b{font-variant-numeric:tabular-nums}.drw small{color:var(--fg2);word-break:keep-all}.drw.past{opacity:.55}
 .dmj{margin-bottom:8px;display:flex;flex-direction:column;gap:8px}.dmj.on{outline:2px solid var(--accent)}
 .dmj .row{display:flex;flex-wrap:nowrap;justify-content:space-between;align-items:center}.dact{display:flex;gap:4px;flex:none}
+/* 매일성경 본문 */
+@media (max-width:759px){.tab{flex:1 1 auto}}
+.qtr,.qtn{text-align:center;color:var(--fg2);-webkit-user-select:none;user-select:none}
+.qtr{padding:10px 0 12px;font-size:15px;font-weight:600;color:var(--fg);font-variant-numeric:tabular-nums}
+.qtn{padding:12px 4px 0;font-size:12.5px;word-break:keep-all}
+.qtx{width:fit-content;max-width:100%;margin:0 auto;padding:12px 18px;border:1px solid var(--line2);border-radius:12px;font-size:15.5px;line-height:1.5;cursor:text;-webkit-user-select:text;user-select:text}
+.qtx[hidden]{display:none}
+.ql{padding:5px 0 5px 2.6em;text-indent:-2.6em;word-break:keep-all;overflow-wrap:anywhere}
+.ql.now{color:var(--accent);font-weight:700}
+@media (max-width:640px){.qtx{padding:8px 12px;font-size:15px}}
 </style>
 </head>
 <body>
@@ -448,6 +458,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
   <symbol id="i-set" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
   <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5.5C4 4.7 4.7 4 5.5 4H11v16H5.5C4.7 20 4 19.3 4 18.5z"/><path d="M20 5.5c0-.8-.7-1.5-1.5-1.5H13v16h5.5c.8 0 1.5-.7 1.5-1.5z"/></symbol>
   <symbol id="i-broom" viewBox="0 0 24 24"><path d="M12 3v8M8.5 11h7l2.5 9H6z"/><path d="M10 15.5V20M14 15.5V20"/></symbol>
+  <symbol id="i-lines" viewBox="0 0 24 24"><rect x="4.5" y="3.5" width="15" height="17" rx="2.5"/><path d="M8.5 8.5h7M8.5 12h7M8.5 15.5h4.5"/></symbol>
   <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M8 3v4M16 3v4M3.5 10h17"/></symbol>
   <symbol id="i-ppl" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18.5 14.5a6.5 6.5 0 0 1 3 5.5"/></symbol>
   <symbol id="i-l" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
@@ -493,6 +504,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
     <button class="tab" role="tab" data-tab="roster" aria-selected="false"><svg class="i" style="width:22px;height:22px;stroke-width:1.7"><use href="#i-ppl"/></svg><span>명단</span></button>
     <button class="tab" role="tab" data-tab="preach" aria-selected="false"><svg class="i" style="width:22px;height:22px;stroke-width:1.7"><use href="#i-book"/></svg><span>설교자</span></button>
     <button class="tab" role="tab" data-tab="duty" aria-selected="false"><svg class="i" style="width:22px;height:22px;stroke-width:1.7"><use href="#i-broom"/></svg><span>청소 및 안내</span></button>
+    <button class="tab" role="tab" data-tab="qt" aria-selected="false"><svg class="i" style="width:22px;height:22px;stroke-width:1.7"><use href="#i-lines"/></svg><span>매일성경 본문</span></button>
   </nav>
   <main>
     <section id="tab-grid">
@@ -524,6 +536,11 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
         <button class="ib" id="dToday" type="button" title="이번 주로" aria-label="이번 주로"><svg class="i"><use href="#i-today"/></svg></button>
       </div>
       <div id="dutyBody"></div>
+    </section>
+    <section id="tab-qt" hidden>
+      <div class="qtr" id="qtRange"></div>
+      <div class="qtx" id="qtText"></div>
+      <div class="qtn" id="qtNote" role="status"></div>
     </section>
     <section id="tab-roster" hidden>
       <div class="rbar">
@@ -2482,11 +2499,52 @@ function parseDutyText(q){const re=/(\d{1,2})\s*월\s*(\d{1,2})\s*일/g;const hs
     else{if(tk.length!==2)return null;out.push({date:d,part:'2',text:tk[0]},{date:d,part:'3',text:tk[1]})}}
   return out}
 
+/* ---------- 매일성경 본문 (두란노 생명의삶) : 오늘 앞뒤 7일, 15줄. 끌어서 그대로 복사 ---------- */
+/* 두플러스가 로그인 없는 방문자에게 주는 앞뒤 7일치. 날짜·본문 범위·제목만 이 기기에 저장 */
+const QT_URL='https://www.du.plus/api/qt/todayRange?memberNo=93&UTC=9&brandNo=35',QT_N=7;
+const QT={busy:false,tried:0,err:'',shown:'',data:(()=>{try{const j=JSON.parse(LS.get('pr-qt')||'null');if(j&&j.d)return j}catch(e){}return {d:{},on:'',at:''}})()};
+const qtToday=()=>new Date(Date.now()+9*3600e3).toISOString().slice(0,10); /* 한국 날짜 */
+const qtDays=t=>Array.from({length:QT_N*2+1},(_,i)=>addDays(t,i-QT_N));
+const qtClean=s=>(new DOMParser().parseFromString(String(s||'').replace(/<br\s*\/?>/gi,' '),'text/html').body.textContent||'').replace(/\s+/g,' ').trim();
+const qtLine=(d,[from,title])=>`${+d.slice(8)}(${'일월화수목금토'[parse(d).getDay()]}) ${from} ㅣ${title}`;
+function qtParse(j){const out={};(function walk(v){if(!v||typeof v!=='object')return;const m=/(\d{4})\.\s*(\d{1,2})\.\s*(\d{1,2})/.exec(v.homeDate||'');
+    if(m){const f=qtClean(v.from),t=qtClean(v.subject);if(f&&t)out[`${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}`]=[f,t]}
+    Object.values(v).forEach(walk)})(j);return out}
+const qtFull=()=>QT.data.on===qtToday()&&qtDays(qtToday()).every(d=>QT.data.d[d]);
+async function qtLoad(gap){if(QT.busy||qtFull()||Date.now()-QT.tried<gap)return;QT.busy=true;QT.tried=Date.now();const t=qtToday();
+  const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),15000);
+  try{const r=await fetch(QT_URL,{signal:ac.signal,cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer'});if(!r.ok)throw new Error('HTTP '+r.status);
+    const got=qtParse(await r.json());if(!Object.keys(got).length)throw new Error('본문 없음');
+    const keep=addDays(t,-30),d={};for(const [k,v] of Object.entries({...QT.data.d,...got}))if(k>=keep)d[k]=v;
+    QT.data={d,on:t,at:t};QT.err='';LS.set('pr-qt',JSON.stringify(QT.data))}
+  catch(e){QT.err=navigator.onLine===false?'인터넷에 연결되지 않아':'본문을 새로 받지 못해'}
+  finally{clearTimeout(tm);QT.busy=false}
+  if(S.tab==='qt')qtDraw()}
+function renderQt(){qtDraw();qtLoad(30e3)}
+function qtDraw(){const t=qtToday(),days=qtDays(t),have=days.filter(d=>QT.data.d[d]),miss=days.length-have.length;
+  document.getElementById('qtRange').textContent=`${dotD(days[0])} – ${dotD(days[days.length-1])}`;
+  const sig=JSON.stringify([t,have.map(d=>QT.data.d[d])]);
+  if(sig!==QT.shown){QT.shown=sig;document.getElementById('qtText').replaceChildren(...have.map(d=>el('div',{class:'ql'+(d===t?' now':'')},qtLine(d,QT.data.d[d]))))} /* 바뀐 것이 없으면 그대로 두어 끌어 둔 선택이 풀리지 않게 */
+  document.getElementById('qtText').hidden=!have.length;
+  document.getElementById('qtNote').textContent=
+    QT.err?(have.length?`${QT.err} 마지막으로 받은 내용을 보여 드립니다 (${mdOf(QT.data.at)} 받음)${miss?` · ${miss}일치 없음`:''}`:`${QT.err} 보여 드릴 본문이 없습니다. 인터넷 연결을 확인해 주세요`)
+    :!have.length||QT.data.on!==t?'본문을 받는 중…':miss?`${miss}일치는 아직 올라오지 않았습니다`:'두란노 생명의삶'}
+/* 복사: 고른 부분을 한 날짜 한 줄의 글자로만. 색·배경이나 상자 밖 글자는 넣지 않음 */
+document.addEventListener('copy',e=>{if(S.tab!=='qt'||!e.clipboardData)return;const ae=document.activeElement;if(ae&&/^(INPUT|TEXTAREA)$/.test(ae.tagName))return;
+  const s=getSelection();if(!s.rangeCount||s.isCollapsed)return;const r=s.getRangeAt(0),out=[];
+  for(const n of document.querySelectorAll('#qtText .ql')){if(!r.intersectsNode(n))continue;const c=document.createRange();c.selectNodeContents(n);
+    if(r.compareBoundaryPoints(Range.START_TO_START,c)>0)c.setStart(r.startContainer,r.startOffset);if(r.compareBoundaryPoints(Range.END_TO_END,c)<0)c.setEnd(r.endContainer,r.endOffset);
+    const x=c.toString();if(x)out.push(x)}
+  if(!out.length)return;e.clipboardData.setData('text/plain',out.join('\n'));e.preventDefault()});
+/* 날이 바뀌면 저절로 새 날짜를 가운데로 */
+{let day=qtToday();const tick=gap=>{const t=qtToday();if(t!==day){day=t;QT.tried=0;if(S.tab==='qt')qtDraw()}qtLoad(gap)};
+  setInterval(()=>tick(5*60e3),30e3);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')tick(30e3)});addEventListener('online',()=>tick(0));setTimeout(()=>tick(0),0)}
+
 /* ---------- 일정표 화면 ---------- */
 const WEEKS=9;
 S.start=nextSunday(todayIso); /* 열 때마다 다가올 주일이 맨 위 */
 S.panel=null; // {type:'cell',date,part} | {type:'sp',date} | {type:'person',name,back}
-S.tab=['roster','preach','duty'].includes(LS.get('pr-tab'))?LS.get('pr-tab'):'grid';
+S.tab=['roster','preach','duty','qt'].includes(LS.get('pr-tab'))?LS.get('pr-tab'):'grid';
 S.showCaution=false;S.q='';
 
 function sundays(){const out=[];let d=nextSunday(S.start);for(let i=0;i<WEEKS;i++){out.push(d);d=addDays(d,7)}return out}
@@ -2841,8 +2899,8 @@ function render(){
   document.getElementById('onboard').hidden=has;document.getElementById('main').hidden=!has;
   if(!has)return;
   document.querySelectorAll('#tabs .tab').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===S.tab));
-  for(const t of ['grid','roster','preach','duty'])document.getElementById('tab-'+t).hidden=S.tab!==t;
-  if(S.tab==='grid')renderGrid();else if(S.tab==='preach')renderPreach();else if(S.tab==='duty')renderDuty();else renderRoster();
+  for(const t of ['grid','roster','preach','duty','qt'])document.getElementById('tab-'+t).hidden=S.tab!==t;
+  if(S.tab==='grid')renderGrid();else if(S.tab==='preach')renderPreach();else if(S.tab==='duty')renderDuty();else if(S.tab==='qt')renderQt();else renderRoster();
   if(S.panel){const ae=document.activeElement;if(!(ae&&ae.closest&&ae.closest('.drawer')&&/^(INPUT|TEXTAREA)$/.test(ae.tagName)&&ae.type!=='checkbox'))renderPanel()}
   document.getElementById('srcline').textContent=D.meta&&D.meta.src?'불러온 파일: '+D.meta.src:'';
 }
