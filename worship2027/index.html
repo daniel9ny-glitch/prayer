@@ -2,16 +2,18 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>2027 새해 첫날 가정예배</title>
 <meta name="claude:search" content="늘사랑교회의 2027년 1월 1일 새해 첫날 가정예배 순서지입니다. 찬양, 말씀, 주기도문, 축복기도를 차례대로 따라 할 수 있습니다. 휴대폰에서 읽기 좋은 순서지 형식입니다.">
 <style>
-:root{--bg:#f6dbe9;--paper:#fff;--ink:#2b2a3d;--navy:#3d4a73;--rose:#a63f6f;--bar:#d98ab5;--soft:#fbf0f6;--fs:18px;color-scheme:light}
+:root{--bg:#f6dbe9;--paper:#fff;--ink:#2b2a3d;--navy:#3d4a73;--rose:#a63f6f;--bar:#d98ab5;--soft:#fbf0f6;--fs:clamp(16px,14.6px + .6vw,20px);color-scheme:light}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:"Pretendard","Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif;font-size:var(--fs);line-height:1.8;word-break:keep-all;overflow-wrap:anywhere}
 main{max-width:640px;margin:0 auto;background:var(--paper)}
 a:focus-visible,button:focus-visible{outline:3px solid var(--navy);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+main{padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 </style>
 </head>
 <body>
@@ -29,7 +31,7 @@ a:focus-visible,button:focus-visible{outline:3px solid var(--navy);outline-offse
 <p class="yr">2027</p>
 <h1>복의 근원이 되는 삶</h1>
 <p>새해 첫날 가정예배 · 창세기 12:1~9</p>
-<p style="font-size:.85em">1월 1일은 새벽예배와 금요예배 대신 가정예배로 드립니다.</p>
+<p style="font-size:.85em">1월 1일 금요성령예배는 가정예배로 드립니다.</p>
 <svg viewBox="0 0 640 170" aria-hidden="true"><circle cx="320" cy="92" r="42" fill="#fff3c4"/><path d="M0 130 Q120 50 250 125 T520 100 T640 90 V170 H0Z" fill="#b9bfe0"/><path d="M0 155 Q170 95 330 145 T640 130 V170 H0Z" fill="#8f9ccb"/></svg>
 </header>
 <div class="tools"><button type="button" id="small">가 −</button><button type="button" id="big">가 +</button></div>
@@ -149,13 +151,34 @@ p{margin:0 0 12px}
 <p class="center">“당신은 복의 근원입니다.<br>새해에도 주님의 복을 누리고 나누세요!”</p>
 <p class="center" style="margin-top:28px">가정예배를 마칩니다.<br>올 한 해 우리 가정이 복의 근원이 되기를 소망합니다.<br><b>늘사랑교회</b></p>
 </section>
+<style>
+.cover{padding-top:calc(clamp(24px,6vw,48px) + env(safe-area-inset-top))}
+.cover h1{font-size:clamp(1.6em,8vw,2.3em)}
+.cover svg{max-height:200px}
+h2 span,.tools button{white-space:nowrap}
+h2{white-space:nowrap}
+.tools button{min-height:44px}
+.media iframe{width:min(100%,calc(75vh * 16 / 9));margin:0 auto;height:auto}
+@media (max-width:360px){
+ section{padding-left:12px;padding-right:12px}
+ .verses{padding:10px 8px}
+ .pray{padding:12px}
+}
+@media (min-width:700px){
+ main{max-width:760px;margin:24px auto;border-radius:20px;overflow:hidden;box-shadow:0 8px 30px rgba(80,30,60,.15)}
+ section{padding-left:48px;padding-right:48px}
+ .tools{padding-right:48px}
+}
+@media print{.tools,.media{display:none}body{background:#fff}main{box-shadow:none;margin:0;max-width:none}}
+</style>
 </main>
 <script>
 (function(){
-  var r=document.documentElement,s=18;
+  var r=document.documentElement,s=0;
+  function now(){return s||parseFloat(getComputedStyle(document.body).fontSize)}
   function set(v){s=Math.min(26,Math.max(15,v));r.style.setProperty('--fs',s+'px')}
-  document.getElementById('big').onclick=function(){set(s+2)};
-  document.getElementById('small').onclick=function(){set(s-2)};
+  document.getElementById('big').onclick=function(){set(now()+2)};
+  document.getElementById('small').onclick=function(){set(now()-2)};
 })();
 </script>
 </body>
